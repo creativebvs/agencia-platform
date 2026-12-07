@@ -32,6 +32,7 @@ model Client {
   instagram       String?
   address         String?
   notes           String?
+  driveFolderId   String?
 
   users     User[]
   contents  Content[]
@@ -66,9 +67,11 @@ model Content {
 }
 
 model File {
-  id        String   @id @default(cuid())
-  name      String
-  url       String
+  id           String   @id @default(cuid())
+  name         String
+  url          String
+  driveFileId  String?
+  driveFileUrl String?
 
   contentId String
   content   Content @relation(fields: [contentId], references: [id], onDelete: Cascade)
@@ -131,6 +134,16 @@ model Notification {
   id        String   @id @default(cuid())
   message   String
   createdAt DateTime @default(now())
+}
+
+model GoogleIntegration {
+  id           String    @id @default("default")
+  email        String?
+  accessToken  String?
+  refreshToken String
+  expiresAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 }
 
 enum Role {

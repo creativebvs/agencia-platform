@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import type { ContentStatus } from "@prisma/client";
 import { prisma } from "@/db/prisma";
 import { requireUser } from "@/lib/auth-server";
+import { uploadContentFilesToDrive } from "@/lib/google-drive";
 
 type Context = {
   params: Promise<{
@@ -78,7 +79,7 @@ export async function POST(request: Request, context: Context) {
     const rawNote = body.approvalNote ?? body.feedback;
     const note = typeof rawNote === "string" ? rawNote.trim() : "";
 
-    const updated = await prisma.content.update({
+    let updated = await prisma.content.update({
       where: { id },
       data: {
         status: normalizedStatus,
@@ -90,6 +91,29 @@ export async function POST(request: Request, context: Context) {
         files: true,
       },
     });
+
+    if (normalizedStatus === "approved") {
+      try {
+        const driveResult = await uploadContentFilesToDrive(id);
+        if (driveResult.uploaded > 0) {
+          const refreshed = await prisma.content.findUnique({
+            where: { id },
+            include: {
+              client: true,
+              files: true,
+            },
+          });
+          if (refreshed) {
+            updated = refreshed;
+          }
+        }
+      } catch (driveError) {
+        console.error(
+          "Erro ao enviar arquivos aprovados para o Google Drive:",
+          driveError
+        );
+      }
+    }
 
     return NextResponse.json(updated, { status: 200 });
   } catch (error) {

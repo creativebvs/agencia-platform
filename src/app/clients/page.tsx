@@ -12,6 +12,7 @@ type Client = {
   instagram?: string | null;
   address?: string | null;
   notes?: string | null;
+  driveFolderId?: string | null;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -23,6 +24,7 @@ type ClientForm = {
   instagram: string;
   address: string;
   notes: string;
+  driveFolderId: string;
 };
 
 const initialForm: ClientForm = {
@@ -32,6 +34,12 @@ const initialForm: ClientForm = {
   instagram: "",
   address: "",
   notes: "",
+  driveFolderId: "",
+};
+
+type GoogleDriveStatus = {
+  connected: boolean;
+  email: string | null;
 };
 
 export default function ClientsPage() {
@@ -49,6 +57,78 @@ export default function ClientsPage() {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+
+  const [driveStatus, setDriveStatus] = useState<GoogleDriveStatus>({
+    connected: false,
+    email: null,
+  });
+  const [driveLoading, setDriveLoading] = useState(false);
+  const [disconnectingDrive, setDisconnectingDrive] = useState(false);
+  const [driveNotice, setDriveNotice] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  async function loadDriveStatus() {
+    try {
+      setDriveLoading(true);
+      const res = await fetch("/api/google/status", {
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      if (!res.ok) return;
+
+      const data = await res.json();
+      setDriveStatus({
+        connected: Boolean(data?.connected),
+        email: typeof data?.email === "string" ? data.email : null,
+      });
+    } catch (error) {
+      console.error("Erro ao consultar status do Google Drive:", error);
+    } finally {
+      setDriveLoading(false);
+    }
+  }
+
+  async function handleDisconnectDrive() {
+    const confirmed = window.confirm(
+      "Deseja desconectar a conta do Google Drive da plataforma?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDisconnectingDrive(true);
+      const res = await fetch("/api/google/status", {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data?.message || "Erro ao desconectar Google Drive.");
+      }
+
+      setDriveStatus({ connected: false, email: null });
+      setDriveNotice({
+        type: "success",
+        message: "Google Drive desconectado com sucesso.",
+      });
+    } catch (error) {
+      console.error(error);
+      setDriveNotice({
+        type: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Erro ao desconectar Google Drive.",
+      });
+    } finally {
+      setDisconnectingDrive(false);
+    }
+  }
 
   async function loadClients() {
     try {
@@ -79,8 +159,39 @@ export default function ClientsPage() {
   useEffect(() => {
     if (!userLoading && user) {
       loadClients();
+      if (user.role === "admin") {
+        loadDriveStatus();
+      }
     }
   }, [userLoading, user]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const driveParam = params.get("drive");
+
+    if (driveParam === "connected") {
+      setDriveNotice({
+        type: "success",
+        message: "Google Drive conectado com sucesso.",
+      });
+      params.delete("drive");
+      const nextUrl = params.toString()
+        ? `${window.location.pathname}?${params.toString()}`
+        : window.location.pathname;
+      window.history.replaceState({}, "", nextUrl);
+    } else if (driveParam === "error") {
+      setDriveNotice({
+        type: "error",
+        message: "Não foi possível conectar o Google Drive. Tente novamente.",
+      });
+      params.delete("drive");
+      const nextUrl = params.toString()
+        ? `${window.location.pathname}?${params.toString()}`
+        : window.location.pathname;
+      window.history.replaceState({}, "", nextUrl);
+    }
+  }, []);
 
   const visibleClients = useMemo(() => {
     if (!user) return [];
@@ -137,6 +248,7 @@ export default function ClientsPage() {
       instagram: client.instagram || "",
       address: client.address || "",
       notes: client.notes || "",
+      driveFolderId: client.driveFolderId || "",
     });
   }
 
@@ -237,6 +349,64 @@ export default function ClientsPage() {
       subtitle="Cadastro, dados de contato e informações comerciais dos clientes."
     >
       {user.role === "admin" && (
+        <section style={driveBarStyle}>
+          <div style={driveBarInfoStyle}>
+            <div style={driveBarTitleStyle}>Google Drive</div>
+            <div style={driveBarSubtitleStyle}>
+              {driveLoading ? (
+                "Verificando conexão..."
+              ) : driveStatus.connected ? (
+                <span style={driveConnectedTextStyle}>
+                  <span style={driveDotConnectedStyle} />
+                  Conectado: {driveStatus.email || "Conta Google vinculada"}
+                </span>
+              ) : (
+                "Conecte uma conta Google para enviar arquivos aprovados automaticamente para a pasta de cada cliente."
+              )}
+            </div>
+          </div>
+
+          <div style={driveBarActionsStyle}>
+            {driveStatus.connected ? (
+              <button
+                type="button"
+                onClick={handleDisconnectDrive}
+                disabled={disconnectingDrive}
+                style={driveDisconnectBtnStyle}
+              >
+                {disconnectingDrive ? "Desconectando..." : "Desconectar"}
+              </button>
+            ) : (
+              <a href="/api/google/connect" style={driveConnectBtnStyle}>
+                Conectar Google Drive
+              </a>
+            )}
+          </div>
+        </section>
+      )}
+
+      {driveNotice && (
+        <div
+          style={{
+            ...driveNoticeStyle,
+            ...(driveNotice.type === "success"
+              ? driveNoticeSuccessStyle
+              : driveNoticeErrorStyle),
+          }}
+        >
+          <span>{driveNotice.message}</span>
+          <button
+            type="button"
+            onClick={() => setDriveNotice(null)}
+            style={driveNoticeCloseStyle}
+            aria-label="Fechar aviso"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {user.role === "admin" && (
         <section style={sectionStyle}>
           <h2 style={sectionTitleStyle}>Novo cliente</h2>
 
@@ -277,6 +447,15 @@ export default function ClientsPage() {
               placeholder="Endereço"
               value={form.address}
               onChange={(event) => updateForm("address", event.target.value)}
+              style={{ ...inputStyle, gridColumn: "1 / -1" }}
+            />
+
+            <input
+              placeholder="Pasta do Google Drive (Link ou ID)"
+              value={form.driveFolderId}
+              onChange={(event) =>
+                updateForm("driveFolderId", event.target.value)
+              }
               style={{ ...inputStyle, gridColumn: "1 / -1" }}
             />
 
@@ -363,6 +542,18 @@ export default function ClientsPage() {
                           style={{ ...inputStyle, gridColumn: "1 / -1" }}
                         />
 
+                        <input
+                          placeholder="Pasta do Google Drive (Link ou ID)"
+                          value={editingForm.driveFolderId}
+                          onChange={(event) =>
+                            updateEditingForm(
+                              "driveFolderId",
+                              event.target.value
+                            )
+                          }
+                          style={{ ...inputStyle, gridColumn: "1 / -1" }}
+                        />
+
                         <textarea
                           placeholder="Observações"
                           value={editingForm.notes}
@@ -417,6 +608,22 @@ export default function ClientsPage() {
 
                           <div style={metaStyle}>
                             Endereço: {client.address?.trim() || "Não informado"}
+                          </div>
+
+                          <div style={metaStyle}>
+                            Pasta Google Drive:{" "}
+                            {client.driveFolderId?.trim() ? (
+                              <a
+                                href={`https://drive.google.com/drive/folders/${client.driveFolderId}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={driveFolderLinkStyle}
+                              >
+                                {client.driveFolderId}
+                              </a>
+                            ) : (
+                              "Não configurada"
+                            )}
                           </div>
                         </div>
                       </div>
@@ -594,4 +801,114 @@ const actionsStyle: React.CSSProperties = {
   gap: 10,
   marginTop: 14,
   flexWrap: "wrap",
+};
+
+const driveBarStyle: React.CSSProperties = {
+  background: "#111",
+  border: "1px solid #2a2a2a",
+  borderRadius: 12,
+  padding: "14px 18px",
+  marginBottom: 20,
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  gap: 16,
+  flexWrap: "wrap",
+};
+
+const driveBarInfoStyle: React.CSSProperties = {
+  display: "grid",
+  gap: 4,
+};
+
+const driveBarTitleStyle: React.CSSProperties = {
+  fontSize: 15,
+  fontWeight: "bold",
+  color: "#fff",
+};
+
+const driveBarSubtitleStyle: React.CSSProperties = {
+  fontSize: 13,
+  color: "#bdbdbd",
+};
+
+const driveConnectedTextStyle: React.CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 8,
+  color: "#d5f5e3",
+};
+
+const driveDotConnectedStyle: React.CSSProperties = {
+  width: 8,
+  height: 8,
+  borderRadius: 999,
+  backgroundColor: "#27ae60",
+  display: "inline-block",
+};
+
+const driveBarActionsStyle: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: 10,
+};
+
+const driveConnectBtnStyle: React.CSSProperties = {
+  padding: "10px 14px",
+  borderRadius: 8,
+  background: "#fff",
+  color: "#111",
+  fontWeight: "bold",
+  fontSize: 13,
+  textDecoration: "none",
+  whiteSpace: "nowrap",
+};
+
+const driveDisconnectBtnStyle: React.CSSProperties = {
+  padding: "10px 14px",
+  borderRadius: 8,
+  border: "1px solid #5c2620",
+  background: "#3a1916",
+  color: "#fadbd8",
+  fontWeight: "bold",
+  fontSize: 13,
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+};
+
+const driveNoticeStyle: React.CSSProperties = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  gap: 12,
+  padding: "12px 16px",
+  borderRadius: 10,
+  marginBottom: 20,
+  fontSize: 14,
+};
+
+const driveNoticeSuccessStyle: React.CSSProperties = {
+  background: "rgba(39, 174, 96, 0.15)",
+  border: "1px solid #27ae60",
+  color: "#d5f5e3",
+};
+
+const driveNoticeErrorStyle: React.CSSProperties = {
+  background: "rgba(192, 57, 43, 0.18)",
+  border: "1px solid #c0392b",
+  color: "#fadbd8",
+};
+
+const driveNoticeCloseStyle: React.CSSProperties = {
+  background: "transparent",
+  border: "none",
+  color: "inherit",
+  cursor: "pointer",
+  fontSize: 14,
+  padding: 4,
+};
+
+const driveFolderLinkStyle: React.CSSProperties = {
+  color: "#7fb3ff",
+  textDecoration: "underline",
 };

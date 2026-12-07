@@ -4,6 +4,7 @@ export const runtime = "nodejs";
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireUser } from "@/lib/auth-server";
+import { extractDriveFolderId } from "@/lib/google-drive";
 
 type Context = {
   params: Promise<{
@@ -102,6 +103,11 @@ export async function PUT(request: Request, context: Context) {
       );
     }
 
+    const driveFolderId =
+      body.driveFolderId === undefined
+        ? existingClient.driveFolderId
+        : extractDriveFolderId(getString(body.driveFolderId));
+
     const client = await prisma.client.update({
       where: {
         id,
@@ -113,6 +119,7 @@ export async function PUT(request: Request, context: Context) {
         instagram: instagram || null,
         address: address || null,
         notes: notes || null,
+        driveFolderId,
       },
     });
 

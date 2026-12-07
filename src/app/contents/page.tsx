@@ -7,12 +7,15 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 type Client = {
   id: string;
   name: string;
+  driveFolderId?: string | null;
 };
 
 type ContentFile = {
   id: string;
   name: string;
   url: string;
+  driveFileId?: string | null;
+  driveFileUrl?: string | null;
   createdAt?: string;
 };
 
@@ -72,6 +75,7 @@ export default function ContentsPage() {
     string | null
   >(null);
   const [deletingFileId, setDeletingFileId] = useState<string | null>(null);
+  const [sendingDriveId, setSendingDriveId] = useState<string | null>(null);
 
   async function loadData() {
     try {
@@ -328,6 +332,37 @@ export default function ContentsPage() {
     }
   }
 
+  async function handleSendToDrive(contentId: string) {
+    try {
+      setSendingDriveId(contentId);
+
+      const response = await fetch(`/api/contents/${contentId}/drive`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data?.message || "Erro ao enviar arquivos para o Google Drive."
+        );
+      }
+
+      alert(data?.message || "Envio para o Google Drive concluído.");
+      await loadData();
+    } catch (error) {
+      console.error(error);
+      alert(
+        error instanceof Error
+          ? error.message
+          : "Erro ao enviar arquivos para o Google Drive."
+      );
+    } finally {
+      setSendingDriveId(null);
+    }
+  }
+
   async function handleDeleteFile(fileId: string) {
     const confirmed = window.confirm(
       "Tem certeza que deseja excluir este arquivo?"
@@ -503,6 +538,14 @@ export default function ContentsPage() {
               const isDeleting = deletingId === content.id;
               const isSending = sendingApprovalId === content.id;
               const isUploading = uploadingForContentId === content.id;
+              const isSendingDrive = sendingDriveId === content.id;
+              const hasPendingDriveFiles = content.files.some(
+                (file) => !file.driveFileId
+              );
+              const canSendToDrive =
+                Boolean(content.client?.driveFolderId) &&
+                content.files.length > 0 &&
+                (content.status === "approved" || hasPendingDriveFiles);
 
               return (
                 <div key={content.id} style={cardStyle}>
@@ -695,18 +738,31 @@ export default function ContentsPage() {
                                   {file.name}
                                 </a>
 
-                                {user.role !== "client" && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteFile(file.id)}
-                                    disabled={deletingFileId === file.id}
-                                    style={smallDangerButtonStyle}
-                                  >
-                                    {deletingFileId === file.id
-                                      ? "..."
-                                      : "Excluir"}
-                                  </button>
-                                )}
+                                <div style={fileActionsStyle}>
+                                  {file.driveFileUrl && (
+                                    <a
+                                      href={file.driveFileUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      style={driveLinkStyle}
+                                    >
+                                      Ver no Drive
+                                    </a>
+                                  )}
+
+                                  {user.role !== "client" && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteFile(file.id)}
+                                      disabled={deletingFileId === file.id}
+                                      style={smallDangerButtonStyle}
+                                    >
+                                      {deletingFileId === file.id
+                                        ? "..."
+                                        : "Excluir"}
+                                    </button>
+                                  )}
+                                </div>
                               </div>
                             ))}
                           </div>
@@ -756,6 +812,19 @@ export default function ContentsPage() {
                               {isSending
                                 ? "Enviando..."
                                 : "Enviar para aprovação"}
+                            </button>
+                          )}
+
+                          {canSendToDrive && (
+                            <button
+                              type="button"
+                              onClick={() => handleSendToDrive(content.id)}
+                              disabled={isSendingDrive}
+                              style={driveActionButtonStyle}
+                            >
+                              {isSendingDrive
+                                ? "Enviando ao Drive..."
+                                : "Enviar para o Drive"}
                             </button>
                           )}
 
@@ -1004,6 +1073,35 @@ const smallDangerButtonStyle: React.CSSProperties = {
   border: "none",
   background: "#c0392b",
   color: "#fff",
+  fontWeight: "bold",
+  cursor: "pointer",
+};
+
+const fileActionsStyle: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  flexWrap: "wrap",
+};
+
+const driveLinkStyle: React.CSSProperties = {
+  padding: "7px 10px",
+  borderRadius: 8,
+  border: "1px solid #2b5b3c",
+  background: "rgba(39, 174, 96, 0.15)",
+  color: "#a9e6c1",
+  fontSize: 12,
+  fontWeight: "bold",
+  textDecoration: "none",
+  whiteSpace: "nowrap",
+};
+
+const driveActionButtonStyle: React.CSSProperties = {
+  padding: "10px 14px",
+  borderRadius: 8,
+  border: "1px solid #2b5b3c",
+  background: "rgba(39, 174, 96, 0.18)",
+  color: "#d5f5e3",
   fontWeight: "bold",
   cursor: "pointer",
 };

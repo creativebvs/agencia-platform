@@ -4,6 +4,7 @@ export const runtime = "nodejs";
 import { NextResponse } from "next/server";
 import { prisma } from "@/db/prisma";
 import { requireRole, requireUser } from "@/lib/auth-server";
+import { extractDriveFolderId } from "@/lib/google-drive";
 
 function getString(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
@@ -66,6 +67,7 @@ export async function POST(req: Request) {
     const instagram = getString(body.instagram);
     const address = getString(body.address);
     const notes = getString(body.notes);
+    const driveFolderId = extractDriveFolderId(getString(body.driveFolderId));
 
     if (!name) {
       return NextResponse.json(
@@ -82,6 +84,7 @@ export async function POST(req: Request) {
         instagram: instagram || null,
         address: address || null,
         notes: notes || null,
+        driveFolderId,
       },
     });
 
