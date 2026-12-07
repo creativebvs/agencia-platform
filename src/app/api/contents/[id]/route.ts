@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
+import type { ContentStatus } from "@prisma/client";
 import { del } from "@vercel/blob";
 import { prisma } from "@/db/prisma";
 import { requireUser } from "@/lib/auth-server";
@@ -12,7 +13,7 @@ type Context = {
   }>;
 };
 
-const allowedStatuses = [
+const allowedStatuses: ContentStatus[] = [
   "draft",
   "in_review",
   "waiting_client",
@@ -20,6 +21,10 @@ const allowedStatuses = [
   "published",
   "changes_requested",
 ];
+
+function isValidStatus(value: string): value is ContentStatus {
+  return allowedStatuses.includes(value as ContentStatus);
+}
 
 export async function GET(request: Request, context: Context) {
   try {
@@ -133,34 +138,61 @@ export async function PUT(request: Request, context: Context) {
       return NextResponse.json(updatedByClient, { status: 200 });
     }
 
-    const title = typeof body.title === "string" ? body.title.trim() : "";
-    const type = typeof body.type === "string" ? body.type.trim() : "";
+    const title =
+      body.title === undefined
+        ? existingContent.title
+        : typeof body.title === "string"
+          ? body.title.trim()
+          : "";
+
+    const type =
+      body.type === undefined
+        ? existingContent.type
+        : typeof body.type === "string"
+          ? body.type.trim()
+          : "";
 
     const caption =
-      typeof body.caption === "string" ? body.caption.trim() : "";
+      body.caption === undefined
+        ? existingContent.caption
+        : typeof body.caption === "string"
+          ? body.caption.trim() || null
+          : null;
 
     const description =
-      typeof body.description === "string" ? body.description.trim() : "";
+      body.description === undefined
+        ? existingContent.description
+        : typeof body.description === "string"
+          ? body.description.trim() || null
+          : null;
 
     const status =
-      typeof body.status === "string" && body.status.trim()
-        ? body.status.trim()
-        : existingContent.status;
+      body.status === undefined
+        ? existingContent.status
+        : typeof body.status === "string"
+          ? body.status.trim()
+          : "";
 
     const clientId =
-      typeof body.clientId === "string" && body.clientId.trim()
-        ? body.clientId.trim()
-        : existingContent.clientId;
+      body.clientId === undefined
+        ? existingContent.clientId
+        : typeof body.clientId === "string"
+          ? body.clientId.trim()
+          : "";
 
     const approvalNote =
-      typeof body.approvalNote === "string"
-        ? body.approvalNote.trim()
-        : existingContent.approvalNote || "";
+      body.approvalNote === undefined
+        ? existingContent.approvalNote
+        : typeof body.approvalNote === "string"
+          ? body.approvalNote.trim() || null
+          : null;
 
     const scheduledDate =
-      typeof body.scheduledDate === "string" && body.scheduledDate
-        ? new Date(body.scheduledDate)
-        : null;
+      body.scheduledDate === undefined
+        ? existingContent.scheduledDate
+        : typeof body.scheduledDate === "string" && body.scheduledDate.trim()
+          ? new Date(body.scheduledDate)
+          : null;
 
     if (!title || !type || !clientId) {
       return NextResponse.json(
@@ -169,7 +201,7 @@ export async function PUT(request: Request, context: Context) {
       );
     }
 
-    if (!allowedStatuses.includes(status)) {
+    if (!isValidStatus(status)) {
       return NextResponse.json(
         { message: "Status inválido." },
         { status: 400 }
@@ -196,11 +228,11 @@ export async function PUT(request: Request, context: Context) {
       data: {
         title,
         type,
-        caption: caption || null,
-        description: description || null,
+        caption,
+        description,
         status,
         scheduledDate,
-        approvalNote: approvalNote || null,
+        approvalNote,
         clientId,
       },
       include: {
