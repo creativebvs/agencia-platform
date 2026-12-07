@@ -23,7 +23,7 @@ const navItems: NavItem[] = [
 
   { href: "/contents", label: "Conteúdos", roles: ["admin", "creative"] },
   { href: "/approvals", label: "Aprovações", roles: ["admin", "creative"] },
-  { href: "/calendar", label: "Calendário", roles: ["admin", "creative"] },
+  { href: "/calendar", label: "Calendário", roles: ["admin", "creative", "client"] },
   { href: "/files", label: "Arquivos", roles: ["admin", "creative"] },
   { href: "/reports", label: "Relatórios", roles: ["admin", "creative"] },
 

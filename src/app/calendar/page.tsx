@@ -33,16 +33,19 @@ export default function CalendarPage() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedClientId, setSelectedClientId] = useState("");
 
-  async function loadData() {
+  async function loadData(isClient: boolean) {
     try {
       const contentsRes = await fetch("/api/contents", { cache: "no-store" });
       const contentsData = await contentsRes.json();
-
-      const clientsRes = await fetch("/api/clients", { cache: "no-store" });
-      const clientsData = await clientsRes.json();
-
       setContents(Array.isArray(contentsData) ? contentsData : []);
-      setClients(Array.isArray(clientsData) ? clientsData : []);
+
+      if (!isClient) {
+        const clientsRes = await fetch("/api/clients", { cache: "no-store" });
+        const clientsData = await clientsRes.json();
+        setClients(Array.isArray(clientsData) ? clientsData : []);
+      } else {
+        setClients([]);
+      }
     } catch (error) {
       console.error("Erro ao carregar calendário:", error);
       alert("Erro ao carregar calendário.");
@@ -53,15 +56,17 @@ export default function CalendarPage() {
 
   useEffect(() => {
     if (!userLoading && user) {
-      loadData();
+      loadData(user.role === "client");
     }
   }, [userLoading, user]);
 
   const visibleContents = useMemo(() => {
     if (!user) return [];
 
-    if (user.role === "client" && user.client?.id) {
-      return contents.filter((item) => item.client?.id === user.client?.id);
+    if (user.role === "client") {
+      const targetClientId = user.client?.id || user.clientId;
+      if (!targetClientId) return [];
+      return contents.filter((item) => item.client?.id === targetClientId);
     }
 
     return contents;
@@ -70,10 +75,16 @@ export default function CalendarPage() {
   const filteredContents = useMemo(() => {
     return visibleContents.filter((item) => {
       if (!item.scheduledDate) return false;
-      if (selectedClientId && item.client?.id !== selectedClientId) return false;
+      if (
+        user?.role !== "client" &&
+        selectedClientId &&
+        item.client?.id !== selectedClientId
+      ) {
+        return false;
+      }
       return true;
     });
-  }, [visibleContents, selectedClientId]);
+  }, [visibleContents, selectedClientId, user]);
 
   const monthLabel = useMemo(() => {
     return currentMonth.toLocaleDateString("pt-BR", {
