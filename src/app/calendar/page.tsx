@@ -8,12 +8,14 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 type Client = {
   id: string;
   name: string;
+  driveFolderId?: string | null;
 };
 
 type ContentFile = {
   id: string;
   name: string;
   url: string;
+  driveFileUrl?: string | null;
   createdAt?: string;
 };
 
@@ -392,14 +394,26 @@ export default function CalendarPage() {
                             </a>
                             <div style={fileFooterStyle}>
                               <span style={fileNameStyle}>{file.name}</span>
-                              <a
-                                href={viewUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={openLinkStyle}
-                              >
-                                Abrir em nova aba
-                              </a>
+                              <div style={fileLinksGroupStyle}>
+                                {file.driveFileUrl && (
+                                  <a
+                                    href={file.driveFileUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={driveFileLinkStyle}
+                                  >
+                                    Ver no Drive
+                                  </a>
+                                )}
+                                <a
+                                  href={viewUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  style={openLinkStyle}
+                                >
+                                  Abrir em nova aba
+                                </a>
+                              </div>
                             </div>
                           </div>
                         );
@@ -415,14 +429,26 @@ export default function CalendarPage() {
                             />
                             <div style={fileFooterStyle}>
                               <span style={fileNameStyle}>{file.name}</span>
-                              <a
-                                href={viewUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={openLinkStyle}
-                              >
-                                Abrir em nova aba
-                              </a>
+                              <div style={fileLinksGroupStyle}>
+                                {file.driveFileUrl && (
+                                  <a
+                                    href={file.driveFileUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={driveFileLinkStyle}
+                                  >
+                                    Ver no Drive
+                                  </a>
+                                )}
+                                <a
+                                  href={viewUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  style={openLinkStyle}
+                                >
+                                  Abrir em nova aba
+                                </a>
+                              </div>
                             </div>
                           </div>
                         );
@@ -431,14 +457,26 @@ export default function CalendarPage() {
                       return (
                         <div key={file.id} style={genericFileCardStyle}>
                           <span style={fileNameStyle}>{file.name}</span>
-                          <a
-                            href={viewUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={openFileButtonStyle}
-                          >
-                            Abrir em nova aba
-                          </a>
+                          <div style={fileLinksGroupStyle}>
+                            {file.driveFileUrl && (
+                              <a
+                                href={file.driveFileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={driveFileLinkStyle}
+                              >
+                                Ver no Drive
+                              </a>
+                            )}
+                            <a
+                              href={viewUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={openFileButtonStyle}
+                            >
+                              Abrir em nova aba
+                            </a>
+                          </div>
                         </div>
                       );
                     })}
@@ -448,6 +486,19 @@ export default function CalendarPage() {
             </div>
 
             <div style={modalFooterStyle}>
+              {(selectedItem.status === "approved" ||
+                selectedItem.status === "published") &&
+                selectedItem.client?.driveFolderId && (
+                  <a
+                    href={`https://drive.google.com/drive/folders/${selectedItem.client.driveFolderId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={driveFolderButtonStyle}
+                  >
+                    Abrir pasta no Google Drive
+                  </a>
+                )}
+
               {user.role !== "client" && (
                 <Link href="/contents" style={primaryLinkButtonStyle}>
                   Abrir em Conteúdos
@@ -963,4 +1014,35 @@ const secondaryButtonStyle: React.CSSProperties = {
   fontSize: 14,
   fontWeight: "bold",
   cursor: "pointer",
+};
+
+const fileLinksGroupStyle: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: 10,
+  flexWrap: "wrap",
+};
+
+const driveFileLinkStyle: React.CSSProperties = {
+  padding: "6px 10px",
+  borderRadius: 8,
+  border: "1px solid #2b5b3c",
+  background: "rgba(39, 174, 96, 0.15)",
+  color: "#a9e6c1",
+  fontSize: 12,
+  fontWeight: "bold",
+  textDecoration: "none",
+  whiteSpace: "nowrap",
+};
+
+const driveFolderButtonStyle: React.CSSProperties = {
+  padding: "10px 16px",
+  borderRadius: 8,
+  border: "1px solid #2b5b3c",
+  background: "rgba(39, 174, 96, 0.18)",
+  color: "#d5f5e3",
+  textDecoration: "none",
+  fontSize: 14,
+  fontWeight: "bold",
+  whiteSpace: "nowrap",
 };
