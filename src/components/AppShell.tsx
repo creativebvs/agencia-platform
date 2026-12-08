@@ -52,6 +52,12 @@ const navItems: NavItem[] = [
     icon: Home,
   },
   {
+    href: "/client/approvals",
+    label: "Aprovações",
+    roles: ["client"],
+    icon: CheckSquare,
+  },
+  {
     href: "/contents",
     label: "Conteúdos",
     roles: ["admin", "creative"],

@@ -612,7 +612,7 @@ export default function CalendarPage() {
                 {user.role === "client" &&
                   selectedItem.status === "waiting_client" && (
                     <Link
-                      href="/client"
+                      href="/client/approvals"
                       className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#f2b705] px-4 text-xs font-bold text-[#071416] no-underline transition-colors hover:bg-[#eab308]"
                     >
                       <span>Ir para Aprovação</span>
