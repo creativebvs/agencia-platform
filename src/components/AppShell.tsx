@@ -2,8 +2,28 @@
 
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useEffect, useState } from "react";
+import type { LucideIcon } from "lucide-react";
+import {
+  BarChart3,
+  Bell,
+  Building2,
+  Calendar,
+  CheckSquare,
+  FileText,
+  FolderOpen,
+  Home,
+  LayoutDashboard,
+  ListChecks,
+  LogOut,
+  Menu,
+  Users,
+  X,
+} from "lucide-react";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 type AppShellProps = {
   title: string;
@@ -15,22 +35,77 @@ type NavItem = {
   href: string;
   label: string;
   roles: Array<"admin" | "creative" | "client">;
+  icon: LucideIcon;
 };
 
 const navItems: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", roles: ["admin", "creative"] },
-  { href: "/client", label: "Início", roles: ["client"] },
-
-  { href: "/contents", label: "Conteúdos", roles: ["admin", "creative"] },
-  { href: "/approvals", label: "Aprovações", roles: ["admin", "creative"] },
-  { href: "/calendar", label: "Calendário", roles: ["admin", "creative", "client"] },
-  { href: "/files", label: "Arquivos", roles: ["admin", "creative"] },
-  { href: "/reports", label: "Relatórios", roles: ["admin", "creative"] },
-
-  { href: "/clients", label: "Clientes", roles: ["admin"] },
-  { href: "/users", label: "Usuários", roles: ["admin"] },
-  { href: "/tasks", label: "Tarefas", roles: ["admin", "creative"] },
+  {
+    href: "/dashboard",
+    label: "Dashboard",
+    roles: ["admin", "creative"],
+    icon: LayoutDashboard,
+  },
+  {
+    href: "/client",
+    label: "Início",
+    roles: ["client"],
+    icon: Home,
+  },
+  {
+    href: "/contents",
+    label: "Conteúdos",
+    roles: ["admin", "creative"],
+    icon: FileText,
+  },
+  {
+    href: "/approvals",
+    label: "Aprovações",
+    roles: ["admin", "creative"],
+    icon: CheckSquare,
+  },
+  {
+    href: "/calendar",
+    label: "Calendário",
+    roles: ["admin", "creative", "client"],
+    icon: Calendar,
+  },
+  {
+    href: "/files",
+    label: "Arquivos",
+    roles: ["admin", "creative"],
+    icon: FolderOpen,
+  },
+  {
+    href: "/reports",
+    label: "Relatórios",
+    roles: ["admin", "creative"],
+    icon: BarChart3,
+  },
+  {
+    href: "/clients",
+    label: "Clientes",
+    roles: ["admin"],
+    icon: Building2,
+  },
+  {
+    href: "/users",
+    label: "Usuários",
+    roles: ["admin"],
+    icon: Users,
+  },
+  {
+    href: "/tasks",
+    label: "Tarefas",
+    roles: ["admin", "creative"],
+    icon: ListChecks,
+  },
 ];
+
+function getRoleLabel(role: "admin" | "creative" | "client") {
+  if (role === "admin") return "Admin";
+  if (role === "creative") return "Creative";
+  return "Cliente";
+}
 
 export default function AppShell({
   title,
@@ -128,8 +203,15 @@ export default function AppShell({
 
   if (loading) {
     return (
-      <main style={loadingMainStyle}>
-        <div style={loadingBoxStyle}>Carregando...</div>
+      <main className="flex min-h-screen items-center justify-center bg-[#071416] text-[#f8fafc]">
+        <div className="flex items-center gap-3 rounded-xl border border-[#1a363b] bg-[#0d2023] px-5 py-4 text-sm text-[#94a8ac]">
+          <img
+            src="/favi.png"
+            alt="Creative Hub"
+            className="h-5 w-5 object-contain"
+          />
+          <span>Carregando...</span>
+        </div>
       </main>
     );
   }
@@ -140,325 +222,186 @@ export default function AppShell({
     item.roles.includes(user.role)
   );
 
-  const shellCurrentStyle: React.CSSProperties = {
-    ...shellStyle,
-    gridTemplateColumns: isMobile
-      ? "1fr"
-      : sidebarOpen
-        ? "260px 1fr"
-        : "0 1fr",
-  };
-
-  const sidebarCurrentStyle: React.CSSProperties = {
-    ...sidebarStyle,
-    ...(isMobile
-      ? {
-          position: "fixed",
-          left: sidebarOpen ? 0 : -280,
-          top: 0,
-          bottom: 0,
-          width: 260,
-          zIndex: 50,
-          transition: "left 0.2s ease",
-          boxShadow: sidebarOpen ? "0 0 80px rgba(0,0,0,0.65)" : "none",
-        }
-      : {
-          width: sidebarOpen ? 260 : 0,
-          padding: sidebarOpen ? 20 : 0,
-          borderRight: sidebarOpen ? "1px solid #1f1f1f" : "none",
-          overflow: "hidden",
-          transition: "width 0.2s ease, padding 0.2s ease",
-        }),
-  };
+  const homeHref = user.role === "client" ? "/client" : "/dashboard";
 
   return (
-    <div style={shellCurrentStyle}>
+    <div className="flex min-h-screen bg-[#071416] text-[#f8fafc]">
       {isMobile && sidebarOpen && (
         <button
           type="button"
           aria-label="Fechar menu"
           onClick={() => setSidebarOpen(false)}
-          style={overlayStyle}
+          className="fixed inset-0 z-40 cursor-pointer border-0 bg-black/65 p-0"
         />
       )}
 
-      <aside style={sidebarCurrentStyle}>
-        <div style={brandBoxStyle}>
-          <div style={brandTitleStyle}>Creative Platform</div>
-          <div style={brandSubtitleStyle}>Gestão da agência</div>
+      <aside
+        className={cn(
+          "flex shrink-0 flex-col bg-[#0b1a1d] transition-all duration-200",
+          isMobile
+            ? cn(
+                "fixed inset-y-0 left-0 z-50 w-[264px] border-r border-[#1a363b]",
+                sidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
+              )
+            : sidebarOpen
+              ? "w-[264px] border-r border-[#1a363b]"
+              : "w-0 overflow-hidden border-r-0"
+        )}
+      >
+        <div className="flex items-center justify-between border-b border-[#1a363b] px-5 py-5">
+          <Link
+            href={homeHref}
+            onClick={closeSidebarOnMobile}
+            className="flex flex-col gap-1.5 no-underline"
+          >
+            <img
+              src="/logo.png"
+              alt="Creative Marketing Digital"
+              className="h-7 w-auto object-contain object-left"
+            />
+            <span className="text-[11px] font-semibold tracking-[0.14em] text-[#94a8ac] uppercase">
+              Creative Hub
+            </span>
+          </Link>
+
+          {isMobile && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Fechar menu"
+              className="text-[#94a8ac] hover:bg-[#122a2e] hover:text-[#f8fafc]"
+            >
+              <X className="size-4" />
+            </Button>
+          )}
         </div>
 
-        <nav style={navStyle}>
+        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
           {visibleItems.map((item) => {
             const active = pathname === item.href;
+            const Icon = item.icon;
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={closeSidebarOnMobile}
-                style={{
-                  ...navLinkStyle,
-                  ...(active ? navLinkActiveStyle : {}),
-                }}
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm whitespace-nowrap no-underline transition-colors",
+                  active
+                    ? "bg-[#f2b705] font-semibold text-[#071416]"
+                    : "font-medium text-[#94a8ac] hover:bg-[#122a2e] hover:text-[#f8fafc]"
+                )}
               >
-                {item.label}
+                <Icon
+                  className={cn(
+                    "size-4 shrink-0",
+                    active ? "text-[#071416]" : "text-[#94a8ac]"
+                  )}
+                />
+                <span>{item.label}</span>
               </Link>
             );
           })}
         </nav>
+
+        <div className="border-t border-[#1a363b] px-5 py-3.5">
+          <div className="flex items-center gap-2.5 text-xs text-[#94a8ac]">
+            <img
+              src="/favi.png"
+              alt="Creative"
+              className="h-4 w-4 shrink-0 object-contain"
+            />
+            <span className="truncate">Creative Marketing Digital</span>
+          </div>
+        </div>
       </aside>
 
-      <div style={contentAreaStyle}>
-        <header style={headerStyle}>
-          <div style={headerLeftStyle}>
-            <button
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-4 border-b border-[#1a363b] bg-[#0b1a1d] px-5 py-4">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <Button
               type="button"
+              variant="outline"
+              size="icon-lg"
               onClick={toggleSidebar}
               aria-label="Abrir ou fechar menu"
-              style={menuButtonStyle}
+              className="shrink-0 border-[#1a363b] bg-[#0d2023] text-[#f8fafc] hover:bg-[#143035] hover:text-[#f8fafc]"
             >
-              ☰
-            </button>
+              <Menu className="size-4" />
+            </Button>
 
-            <div>
-              <h1 style={pageTitleStyle}>{title}</h1>
-              {subtitle && <p style={pageSubtitleStyle}>{subtitle}</p>}
+            <div className="min-w-0">
+              <h1 className="m-0 truncate text-xl leading-tight font-bold tracking-tight text-[#f8fafc] sm:text-2xl">
+                {title}
+              </h1>
+              {subtitle && (
+                <p className="mt-1 mb-0 truncate text-xs text-[#94a8ac] sm:text-sm">
+                  {subtitle}
+                </p>
+              )}
             </div>
           </div>
 
-          <div style={headerRightStyle}>
+          <div className="flex flex-wrap items-center gap-3">
             {user.role !== "client" && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="icon-lg"
                 onClick={() => router.push("/approvals")}
-                style={notificationButtonStyle}
                 title="Notificações"
+                aria-label="Notificações"
+                className="relative border-[#1a363b] bg-[#0d2023] text-[#f8fafc] hover:bg-[#143035] hover:text-[#f2b705]"
               >
-                <span style={notificationIconStyle}>🔔</span>
+                <Bell className="size-4" />
 
                 {notif > 0 && (
-                  <span style={notificationBadgeStyle}>{notif}</span>
+                  <Badge className="absolute -top-1.5 -right-1.5 h-5 min-w-5 bg-[#f2b705] px-1.5 text-[11px] font-bold text-[#071416]">
+                    {notif}
+                  </Badge>
                 )}
-              </button>
+              </Button>
             )}
 
-            <div style={userBoxStyle}>
-              <div style={userMetaStyle}>
-                <div style={userNameStyle}>{user.name}</div>
-                <div style={userRoleStyle}>
-                  {user.role}
-                  {user.client?.name ? ` • ${user.client.name}` : ""}
+            <div className="flex items-center gap-3 rounded-lg border border-[#1a363b] bg-[#0d2023] px-3 py-1.5">
+              <div className="text-right leading-tight">
+                <div className="text-sm font-semibold text-[#f8fafc]">
+                  {user.name}
+                </div>
+                <div className="mt-0.5 flex items-center justify-end gap-1.5 text-xs text-[#94a8ac]">
+                  <Badge
+                    variant="secondary"
+                    className="h-4 bg-[#143035] px-1.5 text-[10px] font-semibold tracking-wide text-[#f2b705] uppercase"
+                  >
+                    {getRoleLabel(user.role)}
+                  </Badge>
+                  {user.client?.name && (
+                    <span className="max-w-[140px] truncate text-[#94a8ac]">
+                      {user.client.name}
+                    </span>
+                  )}
                 </div>
               </div>
 
-              <button onClick={handleLogout} style={logoutButtonStyle}>
-                Sair
-              </button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleLogout}
+                className="h-8 border-[#1a363b] bg-[#0b1a1d] px-3 text-xs font-semibold text-[#f8fafc] hover:border-red-500/40 hover:bg-red-500/15 hover:text-red-300"
+              >
+                <LogOut className="size-3.5" />
+                <span>Sair</span>
+              </Button>
             </div>
           </div>
         </header>
 
-        <main style={mainContentStyle}>{children}</main>
+        <main className="min-w-0 flex-1 p-5 sm:p-6">{children}</main>
       </div>
     </div>
   );
 }
-
-const shellStyle: React.CSSProperties = {
-  minHeight: "100vh",
-  display: "grid",
-  background: "#0b0b0b",
-  color: "#fff",
-};
-
-const sidebarStyle: React.CSSProperties = {
-  background: "#0b0b0b",
-  borderRight: "1px solid #1f1f1f",
-  padding: 20,
-  boxSizing: "border-box",
-  overflow: "hidden",
-};
-
-const navStyle: React.CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  gap: 8,
-};
-
-const navLinkStyle: React.CSSProperties = {
-  padding: "11px 12px",
-  borderRadius: 10,
-  textDecoration: "none",
-  color: "#ccc",
-  whiteSpace: "nowrap",
-  transition: "background 0.15s ease, color 0.15s ease",
-};
-
-const navLinkActiveStyle: React.CSSProperties = {
-  background: "#fff",
-  color: "#111",
-  fontWeight: "bold",
-};
-
-const contentAreaStyle: React.CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  minWidth: 0,
-};
-
-const headerStyle: React.CSSProperties = {
-  padding: 20,
-  borderBottom: "1px solid #1f1f1f",
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "flex-start",
-  gap: 16,
-  flexWrap: "wrap",
-};
-
-const headerLeftStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "flex-start",
-  gap: 14,
-  minWidth: 0,
-};
-
-const headerRightStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 14,
-  flexWrap: "wrap",
-};
-
-const menuButtonStyle: React.CSSProperties = {
-  width: 42,
-  height: 42,
-  borderRadius: 10,
-  border: "1px solid #1f1f1f",
-  background: "#111",
-  color: "#fff",
-  cursor: "pointer",
-  fontSize: 20,
-  lineHeight: 1,
-  flexShrink: 0,
-};
-
-const pageTitleStyle: React.CSSProperties = {
-  fontSize: 26,
-  margin: 0,
-  lineHeight: 1.1,
-};
-
-const pageSubtitleStyle: React.CSSProperties = {
-  color: "#aaa",
-  marginTop: 6,
-  marginBottom: 0,
-};
-
-const userBoxStyle: React.CSSProperties = {
-  display: "flex",
-  gap: 10,
-  alignItems: "center",
-};
-
-const logoutButtonStyle: React.CSSProperties = {
-  background: "#c0392b",
-  color: "#fff",
-  border: "none",
-  padding: "8px 12px",
-  borderRadius: 8,
-  cursor: "pointer",
-};
-
-const mainContentStyle: React.CSSProperties = {
-  padding: 20,
-  minWidth: 0,
-};
-
-const brandBoxStyle: React.CSSProperties = {
-  marginBottom: 20,
-  whiteSpace: "nowrap",
-};
-
-const brandTitleStyle: React.CSSProperties = {
-  fontSize: 18,
-  fontWeight: "bold",
-};
-
-const brandSubtitleStyle: React.CSSProperties = {
-  fontSize: 12,
-  color: "#888",
-};
-
-const userMetaStyle: React.CSSProperties = {
-  textAlign: "right",
-};
-
-const userNameStyle: React.CSSProperties = {
-  fontWeight: "bold",
-};
-
-const userRoleStyle: React.CSSProperties = {
-  fontSize: 12,
-  color: "#aaa",
-};
-
-const loadingMainStyle: React.CSSProperties = {
-  minHeight: "100vh",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  background: "#0b0b0b",
-  color: "#fff",
-};
-
-const loadingBoxStyle: React.CSSProperties = {
-  padding: 20,
-  borderRadius: 10,
-  background: "#111",
-  border: "1px solid #222",
-};
-
-const notificationButtonStyle: React.CSSProperties = {
-  position: "relative",
-  background: "#111",
-  border: "1px solid #1f1f1f",
-  color: "#fff",
-  width: 42,
-  height: 42,
-  borderRadius: 10,
-  cursor: "pointer",
-};
-
-const notificationIconStyle: React.CSSProperties = {
-  fontSize: 18,
-  lineHeight: 1,
-};
-
-const notificationBadgeStyle: React.CSSProperties = {
-  position: "absolute",
-  top: -6,
-  right: -6,
-  minWidth: 18,
-  height: 18,
-  padding: "0 5px",
-  borderRadius: 999,
-  background: "#e74c3c",
-  color: "#fff",
-  fontSize: 11,
-  fontWeight: "bold",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-};
-
-const overlayStyle: React.CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  zIndex: 40,
-  background: "rgba(0,0,0,0.55)",
-  border: "none",
-  padding: 0,
-  cursor: "pointer",
-};

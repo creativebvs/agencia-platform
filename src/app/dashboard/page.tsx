@@ -1,7 +1,29 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { LucideIcon } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock,
+  Eye,
+  FileBarChart2,
+  Layers,
+  MousePointerClick,
+  Send,
+  TrendingUp,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import AppShell from "@/components/AppShell";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 type Content = {
   id: string;
@@ -113,170 +135,298 @@ export default function DashboardPage() {
       subtitle="Visão geral da operação e dos resultados"
     >
       {loading ? (
-        <div style={loadingStyle}>Carregando...</div>
+        <Card className="border border-[#1a363b] bg-[#0d2023] ring-0">
+          <CardContent className="py-6 text-sm text-[#94a8ac]">
+            Carregando...
+          </CardContent>
+        </Card>
       ) : (
-        <div style={containerStyle}>
-          <section style={sectionStyle}>
-            <h2 style={sectionTitleStyle}>Resumo de conteúdos</h2>
+        <div className="flex flex-col gap-6">
+          <section className="flex flex-col gap-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="m-0 text-lg font-bold tracking-tight text-[#f8fafc]">
+                Resumo de conteúdos
+              </h2>
+              <Badge
+                variant="outline"
+                className="border-[#1a363b] bg-[#0d2023] text-[#94a8ac]"
+              >
+                {contents.length} total
+              </Badge>
+            </div>
 
-            <div style={statsGridStyle}>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
                 label="Pendentes"
                 value={pending.length}
-                color="#f39c12"
+                accentClass="border-l-[#f2b705]"
+                icon={Clock}
+                iconClass="text-[#f2b705]"
                 subtitle="aguardando cliente ou revisão"
               />
               <StatCard
                 label="Aprovados"
                 value={approved.length}
-                color="#27ae60"
+                accentClass="border-l-emerald-500"
+                icon={CheckCircle2}
+                iconClass="text-emerald-400"
                 subtitle="prontos para avançar"
               />
               <StatCard
                 label="Publicados"
                 value={published.length}
-                color="#3498db"
+                accentClass="border-l-sky-400"
+                icon={Send}
+                iconClass="text-sky-400"
                 subtitle="já finalizados"
               />
               <StatCard
                 label="Total"
                 value={contents.length}
-                color="#9b59b6"
+                accentClass="border-l-[#94a8ac]"
+                icon={Layers}
+                iconClass="text-[#94a8ac]"
                 subtitle="todos os conteúdos"
               />
             </div>
           </section>
 
-          <section style={sectionStyle}>
-            <h2 style={sectionTitleStyle}>Resumo de relatórios</h2>
+          <section className="flex flex-col gap-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="m-0 text-lg font-bold tracking-tight text-[#f8fafc]">
+                Resumo de relatórios
+              </h2>
+              <Badge
+                variant="outline"
+                className="border-[#1a363b] bg-[#0d2023] text-[#94a8ac]"
+              >
+                {reports.length} relatório(s)
+              </Badge>
+            </div>
 
-            <div style={statsGridStyle}>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
                 label="Relatórios"
                 value={reports.length}
-                color="#7f8c8d"
+                accentClass="border-l-[#94a8ac]"
+                icon={FileBarChart2}
+                iconClass="text-[#94a8ac]"
                 subtitle="quantidade total"
               />
               <StatCard
                 label="Impressões"
                 value={formatNumber(totals.impressions)}
-                color="#2980b9"
+                accentClass="border-l-sky-400"
+                icon={Eye}
+                iconClass="text-sky-400"
                 subtitle="soma geral"
               />
               <StatCard
                 label="Alcance"
                 value={formatNumber(totals.reach)}
-                color="#16a085"
+                accentClass="border-l-emerald-500"
+                icon={Users}
+                iconClass="text-emerald-400"
                 subtitle={`média ${formatNumber(averageReach)}`}
               />
               <StatCard
                 label="Engajamento"
                 value={formatNumber(totals.engagement)}
-                color="#8e44ad"
+                accentClass="border-l-[#f2b705]"
+                icon={TrendingUp}
+                iconClass="text-[#f2b705]"
                 subtitle={`média ${formatNumber(averageEngagement)}`}
               />
             </div>
           </section>
 
-          <section style={gridTwoColumnsStyle}>
-            <div style={cardStyle}>
-              <h2 style={sectionTitleStyle}>Conteúdos pendentes</h2>
-
-              {pending.length === 0 ? (
-                <p style={emptyTextStyle}>Nenhum conteúdo pendente</p>
-              ) : (
-                <div style={listStyle}>
-                  {pending.map((content) => (
-                    <div key={content.id} style={itemStyle}>
-                      <div>
-                        <div style={itemTitleStyle}>{content.title}</div>
-                        <div style={itemMetaStyle}>
-                          {content.type || "Sem tipo"}
-                        </div>
-                      </div>
-
-                      <StatusBadge status={content.status} />
-                    </div>
-                  ))}
+          <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <Card className="border border-[#1a363b] bg-[#0d2023] ring-0">
+              <CardHeader className="border-b border-[#1a363b] pb-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <CardTitle className="text-base font-bold text-[#f8fafc]">
+                      Conteúdos pendentes
+                    </CardTitle>
+                    <CardDescription className="mt-0.5 text-xs text-[#94a8ac]">
+                      Itens em revisão interna ou aguardando aprovação
+                    </CardDescription>
+                  </div>
+                  <Badge className="bg-[#f2b705] font-bold text-[#071416]">
+                    {pending.length}
+                  </Badge>
                 </div>
-              )}
-            </div>
+              </CardHeader>
 
-            <div style={cardStyle}>
-              <h2 style={sectionTitleStyle}>Conteúdos aprovados</h2>
-
-              {approved.length === 0 ? (
-                <p style={emptyTextStyle}>Nenhum conteúdo aprovado</p>
-              ) : (
-                <div style={listStyle}>
-                  {approved.map((content) => (
-                    <div key={content.id} style={itemStyle}>
-                      <div>
-                        <div style={itemTitleStyle}>{content.title}</div>
-                        <div style={itemMetaStyle}>
-                          {content.type || "Sem tipo"}
+              <CardContent className="pt-2">
+                {pending.length === 0 ? (
+                  <p className="m-0 py-4 text-sm text-[#94a8ac]">
+                    Nenhum conteúdo pendente
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#1a363b]">
+                    {pending.map((content) => (
+                      <div
+                        key={content.id}
+                        className="flex items-center justify-between gap-3 py-3.5 first:pt-2 last:pb-1"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-[#f8fafc]">
+                            {content.title}
+                          </div>
+                          <div className="mt-0.5 text-xs text-[#94a8ac] capitalize">
+                            {content.type || "Sem tipo"}
+                          </div>
                         </div>
-                      </div>
 
-                      <StatusBadge status={content.status} />
-                    </div>
-                  ))}
+                        <StatusBadge status={content.status} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="border border-[#1a363b] bg-[#0d2023] ring-0">
+              <CardHeader className="border-b border-[#1a363b] pb-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <CardTitle className="text-base font-bold text-[#f8fafc]">
+                      Conteúdos aprovados
+                    </CardTitle>
+                    <CardDescription className="mt-0.5 text-xs text-[#94a8ac]">
+                      Prontos para agendamento ou publicação
+                    </CardDescription>
+                  </div>
+                  <Badge
+                    variant="secondary"
+                    className="border border-emerald-500/30 bg-emerald-500/15 font-bold text-emerald-300"
+                  >
+                    {approved.length}
+                  </Badge>
                 </div>
-              )}
-            </div>
+              </CardHeader>
+
+              <CardContent className="pt-2">
+                {approved.length === 0 ? (
+                  <p className="m-0 py-4 text-sm text-[#94a8ac]">
+                    Nenhum conteúdo aprovado
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#1a363b]">
+                    {approved.map((content) => (
+                      <div
+                        key={content.id}
+                        className="flex items-center justify-between gap-3 py-3.5 first:pt-2 last:pb-1"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-[#f8fafc]">
+                            {content.title}
+                          </div>
+                          <div className="mt-0.5 text-xs text-[#94a8ac] capitalize">
+                            {content.type || "Sem tipo"}
+                          </div>
+                        </div>
+
+                        <StatusBadge status={content.status} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </section>
 
-          <section style={gridTwoColumnsStyle}>
-            <div style={cardStyle}>
-              <h2 style={sectionTitleStyle}>KPIs consolidados</h2>
+          <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <Card className="border border-[#1a363b] bg-[#0d2023] ring-0">
+              <CardHeader className="border-b border-[#1a363b] pb-4">
+                <CardTitle className="text-base font-bold text-[#f8fafc]">
+                  KPIs consolidados
+                </CardTitle>
+                <CardDescription className="text-xs text-[#94a8ac]">
+                  Somatório acumulado dos relatórios cadastrados
+                </CardDescription>
+              </CardHeader>
 
-              <div style={kpiGridStyle}>
-                <MiniStatCard
-                  label="Cliques"
-                  value={formatNumber(totals.clicks)}
-                />
-                <MiniStatCard
-                  label="Seguidores ganhos"
-                  value={formatNumber(totals.followersGained)}
-                />
-                <MiniStatCard
-                  label="Alcance"
-                  value={formatNumber(totals.reach)}
-                />
-                <MiniStatCard
-                  label="Engajamento"
-                  value={formatNumber(totals.engagement)}
-                />
-              </div>
-            </div>
-
-            <div style={cardStyle}>
-              <h2 style={sectionTitleStyle}>Melhores relatórios por alcance</h2>
-
-              {topReports.length === 0 ? (
-                <p style={emptyTextStyle}>Sem relatórios ainda</p>
-              ) : (
-                <div style={listStyle}>
-                  {topReports.map((report) => (
-                    <div key={report.id} style={itemStyle}>
-                      <div>
-                        <div style={itemTitleStyle}>{report.title}</div>
-                        <div style={itemMetaStyle}>
-                          {report.periodLabel}
-                          {report.client?.name
-                            ? ` • ${report.client.name}`
-                            : ""}
-                        </div>
-                      </div>
-
-                      <div style={reachBoxStyle}>
-                        {formatNumber(report.reach)}
-                      </div>
-                    </div>
-                  ))}
+              <CardContent className="pt-4">
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                  <MiniStatCard
+                    label="Cliques"
+                    value={formatNumber(totals.clicks)}
+                    icon={MousePointerClick}
+                  />
+                  <MiniStatCard
+                    label="Seguidores ganhos"
+                    value={formatNumber(totals.followersGained)}
+                    icon={UserPlus}
+                  />
+                  <MiniStatCard
+                    label="Alcance"
+                    value={formatNumber(totals.reach)}
+                    icon={Users}
+                  />
+                  <MiniStatCard
+                    label="Engajamento"
+                    value={formatNumber(totals.engagement)}
+                    icon={TrendingUp}
+                  />
                 </div>
-              )}
-            </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border border-[#1a363b] bg-[#0d2023] ring-0">
+              <CardHeader className="border-b border-[#1a363b] pb-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <CardTitle className="text-base font-bold text-[#f8fafc]">
+                      Melhores relatórios por alcance
+                    </CardTitle>
+                    <CardDescription className="mt-0.5 text-xs text-[#94a8ac]">
+                      Top 5 resultados ordenados por alcance
+                    </CardDescription>
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className="border-[#1a363b] bg-[#0b1a1d] text-[#f2b705]"
+                  >
+                    Top {topReports.length}
+                  </Badge>
+                </div>
+              </CardHeader>
+
+              <CardContent className="pt-2">
+                {topReports.length === 0 ? (
+                  <p className="m-0 py-4 text-sm text-[#94a8ac]">
+                    Sem relatórios ainda
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#1a363b]">
+                    {topReports.map((report) => (
+                      <div
+                        key={report.id}
+                        className="flex items-center justify-between gap-3 py-3.5 first:pt-2 last:pb-1"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-[#f8fafc]">
+                            {report.title}
+                          </div>
+                          <div className="mt-0.5 truncate text-xs text-[#94a8ac]">
+                            {report.periodLabel}
+                            {report.client?.name
+                              ? ` • ${report.client.name}`
+                              : ""}
+                          </div>
+                        </div>
+
+                        <Badge className="shrink-0 bg-[#f2b705]/15 px-2.5 py-1 text-xs font-bold text-[#f2b705] border border-[#f2b705]/30">
+                          {formatNumber(report.reach)}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </section>
         </div>
       )}
@@ -287,194 +437,106 @@ export default function DashboardPage() {
 function StatCard({
   label,
   value,
-  color,
+  accentClass,
+  icon: Icon,
+  iconClass,
   subtitle,
 }: {
   label: string;
   value: string | number;
-  color: string;
+  accentClass: string;
+  icon: LucideIcon;
+  iconClass: string;
   subtitle: string;
 }) {
   return (
-    <div style={{ ...statCardStyle, borderLeft: `4px solid ${color}` }}>
-      <span style={statLabelStyle}>{label}</span>
-      <strong style={statValueStyle}>{value}</strong>
-      <span style={statSubtitleStyle}>{subtitle}</span>
-    </div>
+    <Card
+      className={cn(
+        "border border-[#1a363b] border-l-4 bg-[#0d2023] py-4 ring-0",
+        accentClass
+      )}
+    >
+      <CardContent className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium tracking-wide text-[#94a8ac] uppercase">
+            {label}
+          </span>
+          <Icon className={cn("size-4 shrink-0", iconClass)} />
+        </div>
+        <strong className="text-3xl leading-none font-bold tracking-tight text-[#f8fafc]">
+          {value}
+        </strong>
+        <span className="text-xs text-[#94a8ac]">{subtitle}</span>
+      </CardContent>
+    </Card>
   );
 }
 
 function MiniStatCard({
   label,
   value,
+  icon: Icon,
 }: {
   label: string;
   value: string | number;
+  icon: LucideIcon;
 }) {
   return (
-    <div style={miniStatCardStyle}>
-      <div style={miniStatLabelStyle}>{label}</div>
-      <div style={miniStatValueStyle}>{value}</div>
+    <div className="rounded-lg border border-[#1a363b] bg-[#0b1a1d] p-4">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-[#94a8ac]">{label}</span>
+        <Icon className="size-4 text-[#f2b705]" />
+      </div>
+      <div className="text-2xl font-bold tracking-tight text-[#f8fafc]">
+        {value}
+      </div>
     </div>
   );
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const configMap: Record<string, { label: string; color: string }> = {
-    draft: { label: "Rascunho", color: "#7f8c8d" },
-    in_review: { label: "Em revisão", color: "#f39c12" },
-    waiting_client: { label: "Aguardando cliente", color: "#9b59b6" },
-    approved: { label: "Aprovado", color: "#27ae60" },
-    published: { label: "Publicado", color: "#3498db" },
-    changes_requested: { label: "Alterações", color: "#e74c3c" },
+  const configMap: Record<string, { label: string; className: string }> = {
+    draft: {
+      label: "Rascunho",
+      className: "border-[#1a363b] bg-[#122a2e] text-[#94a8ac]",
+    },
+    in_review: {
+      label: "Em revisão",
+      className: "border-sky-500/30 bg-sky-500/15 text-sky-300",
+    },
+    waiting_client: {
+      label: "Aguardando cliente",
+      className: "border-[#f2b705]/40 bg-[#f2b705]/15 text-[#f2b705]",
+    },
+    approved: {
+      label: "Aprovado",
+      className: "border-emerald-500/30 bg-emerald-500/15 text-emerald-300",
+    },
+    published: {
+      label: "Publicado",
+      className: "border-cyan-500/30 bg-cyan-500/15 text-cyan-300",
+    },
+    changes_requested: {
+      label: "Alterações",
+      className: "border-red-500/35 bg-red-500/15 text-red-300",
+    },
   };
 
   const config = configMap[status] || {
     label: status,
-    color: "#555",
+    className: "border-[#1a363b] bg-[#122a2e] text-[#f8fafc]",
   };
 
   return (
-    <span
-      style={{
-        background: config.color,
-        padding: "5px 10px",
-        borderRadius: 8,
-        fontSize: 12,
-        color: "#fff",
-        whiteSpace: "nowrap",
-      }}
+    <Badge
+      variant="outline"
+      className={cn("h-6 shrink-0 px-2.5 text-xs font-semibold", config.className)}
     >
       {config.label}
-    </span>
+    </Badge>
   );
 }
 
 function formatNumber(value: number) {
   return value.toLocaleString("pt-BR");
 }
-
-const containerStyle: React.CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  gap: 20,
-};
-
-const sectionStyle: React.CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  gap: 14,
-};
-
-const sectionTitleStyle: React.CSSProperties = {
-  margin: 0,
-  fontSize: 20,
-};
-
-const statsGridStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-  gap: 16,
-};
-
-const statCardStyle: React.CSSProperties = {
-  background: "#111",
-  padding: 20,
-  borderRadius: 12,
-  border: "1px solid #1f1f1f",
-  display: "flex",
-  flexDirection: "column",
-  gap: 8,
-};
-
-const statLabelStyle: React.CSSProperties = {
-  color: "#aaa",
-  fontSize: 13,
-};
-
-const statValueStyle: React.CSSProperties = {
-  fontSize: 28,
-  lineHeight: 1,
-};
-
-const statSubtitleStyle: React.CSSProperties = {
-  color: "#666",
-  fontSize: 12,
-};
-
-const gridTwoColumnsStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "1fr 1fr",
-  gap: 20,
-};
-
-const cardStyle: React.CSSProperties = {
-  background: "#111",
-  padding: 20,
-  borderRadius: 12,
-  border: "1px solid #1f1f1f",
-};
-
-const listStyle: React.CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-};
-
-const itemStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  gap: 12,
-  padding: "14px 0",
-  borderBottom: "1px solid #1f1f1f",
-};
-
-const itemTitleStyle: React.CSSProperties = {
-  fontWeight: 600,
-  marginBottom: 4,
-};
-
-const itemMetaStyle: React.CSSProperties = {
-  fontSize: 12,
-  color: "#888",
-};
-
-const emptyTextStyle: React.CSSProperties = {
-  color: "#777",
-  margin: 0,
-};
-
-const loadingStyle: React.CSSProperties = {
-  padding: 20,
-};
-
-const kpiGridStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "1fr 1fr",
-  gap: 14,
-};
-
-const miniStatCardStyle: React.CSSProperties = {
-  background: "#0b0b0b",
-  border: "1px solid #1f1f1f",
-  borderRadius: 10,
-  padding: 16,
-};
-
-const miniStatLabelStyle: React.CSSProperties = {
-  color: "#888",
-  fontSize: 12,
-  marginBottom: 8,
-};
-
-const miniStatValueStyle: React.CSSProperties = {
-  fontSize: 24,
-  fontWeight: "bold",
-};
-
-const reachBoxStyle: React.CSSProperties = {
-  minWidth: 80,
-  textAlign: "right",
-  fontWeight: "bold",
-  color: "#fff",
-};
