@@ -2,8 +2,24 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import {
+  Building2,
+  Calendar as CalendarIcon,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  FileText,
+  FolderOpen,
+  HardDrive,
+  Paperclip,
+  X,
+} from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 type Client = {
   id: string;
@@ -59,7 +75,9 @@ function formatScheduledDate(scheduledDate?: string | null) {
 }
 
 export default function CalendarPage() {
-  const { user, loading: userLoading } = useCurrentUser({ redirectToLogin: true });
+  const { user, loading: userLoading } = useCurrentUser({
+    redirectToLogin: true,
+  });
 
   const [contents, setContents] = useState<ContentItem[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -68,7 +86,6 @@ export default function CalendarPage() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedClientId, setSelectedClientId] = useState("");
   const [selectedItem, setSelectedItem] = useState<ContentItem | null>(null);
-  const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
 
   async function loadData(isClient: boolean) {
     try {
@@ -173,354 +190,446 @@ export default function CalendarPage() {
       title="Calendário"
       subtitle="Calendário editorial dos conteúdos agendados."
     >
-      <section style={toolbarStyle}>
-        <div style={monthNavStyle}>
-          <button type="button" onClick={goToPreviousMonth} style={navButtonStyle}>
-            ←
-          </button>
+      <div className="flex flex-col gap-5">
+        <Card className="border border-[#1a363b] bg-[#0d2023] py-3.5 ring-0">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-lg"
+                onClick={goToPreviousMonth}
+                aria-label="Mês anterior"
+                className="border-[#1a363b] bg-[#0b1a1d] text-[#f8fafc] hover:bg-[#143035] hover:text-[#f2b705]"
+              >
+                <ChevronLeft className="size-4" />
+              </Button>
 
-          <div style={monthLabelStyle}>{capitalize(monthLabel)}</div>
-
-          <button type="button" onClick={goToNextMonth} style={navButtonStyle}>
-            →
-          </button>
-        </div>
-
-        {user.role !== "client" && (
-          <div>
-            <select
-              value={selectedClientId}
-              onChange={(e) => setSelectedClientId(e.target.value)}
-              style={selectStyle}
-            >
-              <option value="">Todos os clientes</option>
-              {clients.map((client) => (
-                <option key={client.id} value={client.id}>
-                  {client.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </section>
-
-      {loading ? (
-        <div style={loadingBoxStyle}>Carregando calendário...</div>
-      ) : (
-        <>
-          <div style={weekHeaderStyle}>
-            {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((day) => (
-              <div key={day} style={weekHeaderCellStyle}>
-                {day}
+              <div className="flex min-w-[200px] items-center justify-center gap-2 text-lg font-bold tracking-tight text-[#f8fafc]">
+                <CalendarIcon className="size-4 text-[#f2b705]" />
+                <span>{capitalize(monthLabel)}</span>
               </div>
-            ))}
-          </div>
 
-          <div style={gridStyle}>
-            {days.map((day) => {
-              const items = getContentsForDay(filteredContents, day.date);
-              const isToday = isSameDate(day.date, new Date());
-
-              return (
-                <div
-                  key={day.date.toISOString()}
-                  style={{
-                    ...dayCellStyle,
-                    opacity: day.isCurrentMonth ? 1 : 0.35,
-                    borderColor: isToday ? "#ffffff" : "#2a2a2a",
-                  }}
-                >
-                  <div style={dayHeaderStyle}>
-                    <span style={dayNumberStyle}>{day.date.getDate()}</span>
-                  </div>
-
-                  <div style={eventsListStyle}>
-                    {items.length === 0 ? (
-                      <span style={emptyTextStyle}>—</span>
-                    ) : (
-                      items.map((item) => {
-                        const isHovered = hoveredItemId === item.id;
-
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setSelectedItem(item)}
-                            onMouseEnter={() => setHoveredItemId(item.id)}
-                            onMouseLeave={() =>
-                              setHoveredItemId((curr) =>
-                                curr === item.id ? null : curr
-                              )
-                            }
-                            style={{
-                              ...eventCardButtonStyle,
-                              borderLeft: `4px solid ${getStatusColor(item.status)}`,
-                              background: isHovered ? "#242424" : "#1a1a1a",
-                              borderTopColor: isHovered ? "#3f3f3f" : "#2a2a2a",
-                              borderRightColor: isHovered ? "#3f3f3f" : "#2a2a2a",
-                              borderBottomColor: isHovered ? "#3f3f3f" : "#2a2a2a",
-                            }}
-                          >
-                            <div style={eventTitleStyle}>{item.title}</div>
-                            <div style={eventMetaStyle}>
-                              {item.client?.name} • {item.type}
-                            </div>
-                            <div style={eventMetaStyle}>
-                              {getStatusLabel(item.status)}
-                            </div>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <section style={legendSectionStyle}>
-            <div style={legendTitleStyle}>Legenda de status</div>
-
-            <div style={legendItemsStyle}>
-              <Legend color="#7f8c8d" label="Rascunho" />
-              <Legend color="#2980b9" label="Em revisão" />
-              <Legend color="#f39c12" label="Aguardando cliente" />
-              <Legend color="#27ae60" label="Aprovado" />
-              <Legend color="#8e44ad" label="Publicado" />
-              <Legend color="#d35400" label="Ajustes solicitados" />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-lg"
+                onClick={goToNextMonth}
+                aria-label="Próximo mês"
+                className="border-[#1a363b] bg-[#0b1a1d] text-[#f8fafc] hover:bg-[#143035] hover:text-[#f2b705]"
+              >
+                <ChevronRight className="size-4" />
+              </Button>
             </div>
-          </section>
-        </>
-      )}
+
+            {user.role !== "client" && (
+              <select
+                value={selectedClientId}
+                onChange={(e) => setSelectedClientId(e.target.value)}
+                aria-label="Filtrar por cliente"
+                className="h-10 min-w-[220px] rounded-lg border border-[#1a363b] bg-[#071416] px-3 text-sm text-[#f8fafc] outline-none transition-colors focus:border-[#f2b705] focus:ring-2 focus:ring-[#f2b705]/25"
+              >
+                <option value="">Todos os clientes</option>
+                {clients.map((client) => (
+                  <option key={client.id} value={client.id}>
+                    {client.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </CardContent>
+        </Card>
+
+        {loading ? (
+          <Card className="border border-[#1a363b] bg-[#0d2023] ring-0">
+            <CardContent className="py-6 text-sm text-[#94a8ac]">
+              Carregando calendário...
+            </CardContent>
+          </Card>
+        ) : (
+          <>
+            <div className="overflow-x-auto pb-1">
+              <div className="min-w-[820px]">
+                <div className="mb-2.5 grid grid-cols-7 gap-2.5">
+                  {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map(
+                    (day) => (
+                      <div
+                        key={day}
+                        className="rounded-lg border border-[#1a363b] bg-[#0b1a1d] px-3 py-2 text-center text-xs font-bold tracking-wider text-[#94a8ac] uppercase"
+                      >
+                        {day}
+                      </div>
+                    )
+                  )}
+                </div>
+
+                <div className="grid grid-cols-7 gap-2.5">
+                  {days.map((day) => {
+                    const items = getContentsForDay(filteredContents, day.date);
+                    const isToday = isSameDate(day.date, new Date());
+
+                    return (
+                      <div
+                        key={day.date.toISOString()}
+                        className={cn(
+                          "flex min-h-[156px] flex-col rounded-xl border bg-[#0d2023] p-2.5 transition-opacity",
+                          isToday
+                            ? "border-[#f2b705] bg-[#10262a]"
+                            : "border-[#1a363b]",
+                          day.isCurrentMonth ? "opacity-100" : "opacity-40"
+                        )}
+                      >
+                        <div className="mb-2 flex items-center justify-between">
+                          <span
+                            className={cn(
+                              "inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1.5 text-xs font-bold",
+                              isToday
+                                ? "bg-[#f2b705] text-[#071416]"
+                                : "text-[#f8fafc]"
+                            )}
+                          >
+                            {day.date.getDate()}
+                          </span>
+                          {items.length > 0 && (
+                            <span className="text-[10px] font-semibold text-[#94a8ac]">
+                              {items.length}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                          {items.length === 0 ? (
+                            <span className="text-xs text-[#94a8ac]/40">—</span>
+                          ) : (
+                            items.map((item) => (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => setSelectedItem(item)}
+                                style={{
+                                  borderLeftColor: getStatusColor(item.status),
+                                }}
+                                className="w-full cursor-pointer rounded-lg border border-l-4 border-[#1a363b] bg-[#0b1a1d] p-2 text-left text-[#f8fafc] transition-colors hover:border-[#2a545c] hover:bg-[#132b30]"
+                              >
+                                <div className="line-clamp-2 text-xs leading-snug font-bold text-[#f8fafc]">
+                                  {item.title}
+                                </div>
+                                <div className="mt-1 truncate text-[11px] text-[#94a8ac]">
+                                  {item.client?.name} • {item.type}
+                                </div>
+                                <div className="mt-0.5 text-[10px] font-medium text-[#94a8ac]">
+                                  {getStatusLabel(item.status)}
+                                </div>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <Card className="border border-[#1a363b] bg-[#0d2023] py-4 ring-0">
+              <CardContent className="flex flex-col gap-3">
+                <div className="text-xs font-bold tracking-wider text-[#94a8ac] uppercase">
+                  Legenda de status
+                </div>
+
+                <div className="flex flex-wrap gap-3">
+                  <Legend color="#94a8ac" label="Rascunho" />
+                  <Legend color="#38bdf8" label="Em revisão" />
+                  <Legend color="#f2b705" label="Aguardando cliente" />
+                  <Legend color="#22c55e" label="Aprovado" />
+                  <Legend color="#06b6d4" label="Publicado" />
+                  <Legend color="#ef4444" label="Ajustes solicitados" />
+                </div>
+              </CardContent>
+            </Card>
+          </>
+        )}
+      </div>
 
       {selectedItem && (
         <div
-          style={modalOverlayStyle}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
           onClick={() => setSelectedItem(null)}
           role="dialog"
           aria-modal="true"
           aria-label={`Detalhes de ${selectedItem.title}`}
         >
-          <div style={modalCardStyle} onClick={(e) => e.stopPropagation()}>
-            <div style={modalHeaderStyle}>
-              <div style={{ minWidth: 0 }}>
-                <h3 style={modalTitleStyle}>{selectedItem.title}</h3>
-                <div style={modalMetaRowStyle}>
-                  {selectedItem.client?.name && (
-                    <span style={clientNameTagStyle}>
-                      {selectedItem.client.name}
+          <Card
+            className="max-h-[90vh] w-full max-w-[760px] overflow-y-auto border border-[#1a363b] bg-[#0d2023] py-5 ring-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardContent className="flex flex-col gap-5">
+              <div className="flex items-start justify-between gap-3 border-b border-[#1a363b] pb-4">
+                <div className="min-w-0">
+                  <h3 className="m-0 mb-2 text-xl font-bold tracking-tight text-[#f8fafc]">
+                    {selectedItem.title}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#94a8ac]">
+                    {selectedItem.client?.name && (
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#f8fafc]">
+                        <Building2 className="size-3.5 text-[#f2b705]" />
+                        <span>{selectedItem.client.name}</span>
+                      </span>
+                    )}
+                    <Badge
+                      variant="secondary"
+                      className="h-5 bg-[#122a2e] px-2 text-xs text-[#f8fafc] capitalize"
+                    >
+                      {selectedItem.type}
+                    </Badge>
+                    <span className="inline-flex items-center gap-1">
+                      <CalendarIcon className="size-3.5" />
+                      <span>
+                        Agendado:{" "}
+                        {formatScheduledDate(selectedItem.scheduledDate)}
+                      </span>
                     </span>
-                  )}
-                  <span style={typeTagStyle}>{selectedItem.type}</span>
-                  <span>
-                    Agendado: {formatScheduledDate(selectedItem.scheduledDate)}
-                  </span>
-                  <span
-                    style={{
-                      ...statusBadgeStyle,
-                      borderColor: getStatusColor(selectedItem.status),
-                    }}
-                  >
-                    <span
-                      style={{
-                        ...statusDotStyle,
-                        backgroundColor: getStatusColor(selectedItem.status),
-                      }}
-                    />
-                    {getStatusLabel(selectedItem.status)}
-                  </span>
+                    <StatusBadge status={selectedItem.status} />
+                  </div>
                 </div>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  onClick={() => setSelectedItem(null)}
+                  aria-label="Fechar detalhes"
+                  className="shrink-0 border-[#1a363b] bg-[#0b1a1d] text-[#f8fafc] hover:bg-[#143035]"
+                >
+                  <X className="size-4" />
+                </Button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setSelectedItem(null)}
-                style={modalCloseIconBtnStyle}
-                aria-label="Fechar detalhes"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div style={modalBodyStyle}>
-              {selectedItem.caption && (
-                <div style={detailBlockStyle}>
-                  <div style={detailLabelStyle}>Legenda</div>
-                  <div style={detailTextStyle}>{selectedItem.caption}</div>
-                </div>
-              )}
-
-              {selectedItem.description && (
-                <div style={detailBlockStyle}>
-                  <div style={detailLabelStyle}>Descrição</div>
-                  <div style={detailTextStyle}>{selectedItem.description}</div>
-                </div>
-              )}
-
-              {reviewNote && (
-                <div style={detailBlockStyle}>
-                  <div style={detailLabelStyle}>
-                    Observação de aprovação / ajuste
+              <div className="flex flex-col gap-4">
+                {selectedItem.caption && (
+                  <div className="flex flex-col gap-1.5">
+                    <div className="text-xs font-bold tracking-wider text-[#94a8ac] uppercase">
+                      Legenda
+                    </div>
+                    <div className="rounded-lg border border-[#1a363b] bg-[#0b1a1d] p-3 text-sm leading-relaxed whitespace-pre-wrap text-[#f8fafc]">
+                      {selectedItem.caption}
+                    </div>
                   </div>
-                  <div style={detailTextStyle}>{reviewNote}</div>
-                </div>
-              )}
+                )}
 
-              <div style={detailBlockStyle}>
-                <div style={detailLabelStyle}>Arquivos anexados</div>
+                {selectedItem.description && (
+                  <div className="flex flex-col gap-1.5">
+                    <div className="text-xs font-bold tracking-wider text-[#94a8ac] uppercase">
+                      Descrição
+                    </div>
+                    <div className="rounded-lg border border-[#1a363b] bg-[#0b1a1d] p-3 text-sm leading-relaxed whitespace-pre-wrap text-[#f8fafc]">
+                      {selectedItem.description}
+                    </div>
+                  </div>
+                )}
 
-                {!selectedItem.files || selectedItem.files.length === 0 ? (
-                  <div style={emptyFilesTextStyle}>Nenhum arquivo anexado.</div>
-                ) : (
-                  <div style={filesGridStyle}>
-                    {selectedItem.files.map((file) => {
-                      const viewUrl = `/api/files/${file.id}/view`;
+                {reviewNote && (
+                  <div className="flex flex-col gap-1.5">
+                    <div className="text-xs font-bold tracking-wider text-[#f2b705] uppercase">
+                      Observação de aprovação / ajuste
+                    </div>
+                    <div className="rounded-lg border border-[#f2b705]/30 bg-[#f2b705]/10 p-3 text-sm leading-relaxed whitespace-pre-wrap text-[#f8fafc]">
+                      {reviewNote}
+                    </div>
+                  </div>
+                )}
 
-                      if (isImageFile(file.name)) {
-                        return (
-                          <div key={file.id} style={fileCardStyle}>
-                            <a
-                              href={viewUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={mediaLinkWrapperStyle}
-                              title={`Abrir ${file.name} em nova aba`}
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-[#94a8ac] uppercase">
+                    <Paperclip className="size-3.5 text-[#f2b705]" />
+                    <span>Arquivos anexados</span>
+                  </div>
+
+                  {!selectedItem.files || selectedItem.files.length === 0 ? (
+                    <div className="rounded-lg border border-dashed border-[#1a363b] bg-[#0b1a1d] p-3.5 text-xs text-[#94a8ac]">
+                      Nenhum arquivo anexado.
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-3">
+                      {selectedItem.files.map((file) => {
+                        const viewUrl = `/api/files/${file.id}/view`;
+
+                        if (isImageFile(file.name)) {
+                          return (
+                            <div
+                              key={file.id}
+                              className="overflow-hidden rounded-xl border border-[#1a363b] bg-[#0b1a1d]"
                             >
-                              <img
-                                src={viewUrl}
-                                alt={file.name}
-                                style={imagePreviewStyle}
-                              />
-                            </a>
-                            <div style={fileFooterStyle}>
-                              <span style={fileNameStyle}>{file.name}</span>
-                              <div style={fileLinksGroupStyle}>
-                                {file.driveFileUrl && (
-                                  <a
-                                    href={file.driveFileUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    style={driveFileLinkStyle}
-                                  >
-                                    Ver no Drive
-                                  </a>
-                                )}
-                                <a
-                                  href={viewUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  style={openLinkStyle}
-                                >
-                                  Abrir em nova aba
-                                </a>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      }
-
-                      if (isVideoFile(file.name)) {
-                        return (
-                          <div key={file.id} style={fileCardStyle}>
-                            <video
-                              controls
-                              src={viewUrl}
-                              style={videoPreviewStyle}
-                            />
-                            <div style={fileFooterStyle}>
-                              <span style={fileNameStyle}>{file.name}</span>
-                              <div style={fileLinksGroupStyle}>
-                                {file.driveFileUrl && (
-                                  <a
-                                    href={file.driveFileUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    style={driveFileLinkStyle}
-                                  >
-                                    Ver no Drive
-                                  </a>
-                                )}
-                                <a
-                                  href={viewUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  style={openLinkStyle}
-                                >
-                                  Abrir em nova aba
-                                </a>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      }
-
-                      return (
-                        <div key={file.id} style={genericFileCardStyle}>
-                          <span style={fileNameStyle}>{file.name}</span>
-                          <div style={fileLinksGroupStyle}>
-                            {file.driveFileUrl && (
                               <a
-                                href={file.driveFileUrl}
+                                href={viewUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                style={driveFileLinkStyle}
+                                className="block bg-[#071416] text-center"
+                                title={`Abrir ${file.name} em nova aba`}
                               >
-                                Ver no Drive
+                                <img
+                                  src={viewUrl}
+                                  alt={file.name}
+                                  className="mx-auto block max-h-[420px] max-w-full object-contain"
+                                />
                               </a>
-                            )}
-                            <a
-                              href={viewUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={openFileButtonStyle}
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1a363b] px-3.5 py-2.5">
+                                <span className="text-xs break-all text-[#f8fafc]">
+                                  {file.name}
+                                </span>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {file.driveFileUrl && (
+                                    <a
+                                      href={file.driveFileUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex h-7 items-center gap-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/15 px-2.5 text-xs font-semibold text-emerald-300 no-underline hover:bg-emerald-500/25"
+                                    >
+                                      <HardDrive className="size-3.5" />
+                                      <span>Ver no Drive</span>
+                                    </a>
+                                  )}
+                                  <a
+                                    href={viewUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-xs font-medium text-[#f2b705] underline-offset-4 hover:underline"
+                                  >
+                                    <span>Abrir em nova aba</span>
+                                    <ExternalLink className="size-3" />
+                                  </a>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        if (isVideoFile(file.name)) {
+                          return (
+                            <div
+                              key={file.id}
+                              className="overflow-hidden rounded-xl border border-[#1a363b] bg-[#0b1a1d]"
                             >
-                              Abrir em nova aba
-                            </a>
+                              <video
+                                controls
+                                src={viewUrl}
+                                className="block max-h-[420px] w-full bg-black"
+                              />
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1a363b] px-3.5 py-2.5">
+                                <span className="text-xs break-all text-[#f8fafc]">
+                                  {file.name}
+                                </span>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {file.driveFileUrl && (
+                                    <a
+                                      href={file.driveFileUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex h-7 items-center gap-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/15 px-2.5 text-xs font-semibold text-emerald-300 no-underline hover:bg-emerald-500/25"
+                                    >
+                                      <HardDrive className="size-3.5" />
+                                      <span>Ver no Drive</span>
+                                    </a>
+                                  )}
+                                  <a
+                                    href={viewUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-xs font-medium text-[#f2b705] underline-offset-4 hover:underline"
+                                  >
+                                    <span>Abrir em nova aba</span>
+                                    <ExternalLink className="size-3" />
+                                  </a>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div
+                            key={file.id}
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1a363b] bg-[#0b1a1d] px-3.5 py-3"
+                          >
+                            <span className="inline-flex items-center gap-2 text-xs break-all text-[#f8fafc]">
+                              <FileText className="size-4 shrink-0 text-[#f2b705]" />
+                              <span>{file.name}</span>
+                            </span>
+                            <div className="flex flex-wrap items-center gap-2">
+                              {file.driveFileUrl && (
+                                <a
+                                  href={file.driveFileUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-3 text-xs font-semibold text-emerald-300 no-underline hover:bg-emerald-500/25"
+                                >
+                                  <HardDrive className="size-3.5" />
+                                  <span>Ver no Drive</span>
+                                </a>
+                              )}
+                              <a
+                                href={viewUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#1a363b] bg-[#0d2023] px-3 text-xs font-semibold text-[#f8fafc] no-underline hover:bg-[#143035]"
+                              >
+                                <span>Abrir em nova aba</span>
+                                <ExternalLink className="size-3" />
+                              </a>
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
 
-            <div style={modalFooterStyle}>
-              {(selectedItem.status === "approved" ||
-                selectedItem.status === "published") &&
-                selectedItem.client?.driveFolderId && (
-                  <a
-                    href={`https://drive.google.com/drive/folders/${selectedItem.client.driveFolderId}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={driveFolderButtonStyle}
+              <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#1a363b] pt-4">
+                {(selectedItem.status === "approved" ||
+                  selectedItem.status === "published") &&
+                  selectedItem.client?.driveFolderId && (
+                    <a
+                      href={`https://drive.google.com/drive/folders/${selectedItem.client.driveFolderId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-3.5 text-xs font-bold text-emerald-300 no-underline transition-colors hover:bg-emerald-500/25"
+                    >
+                      <FolderOpen className="size-3.5" />
+                      <span>Abrir pasta no Google Drive</span>
+                    </a>
+                  )}
+
+                {user.role !== "client" && (
+                  <Link
+                    href="/contents"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#f2b705] px-4 text-xs font-bold text-[#071416] no-underline transition-colors hover:bg-[#eab308]"
                   >
-                    Abrir pasta no Google Drive
-                  </a>
-                )}
-
-              {user.role !== "client" && (
-                <Link href="/contents" style={primaryLinkButtonStyle}>
-                  Abrir em Conteúdos
-                </Link>
-              )}
-
-              {user.role === "client" &&
-                selectedItem.status === "waiting_client" && (
-                  <Link href="/client" style={primaryLinkButtonStyle}>
-                    Ir para Aprovação
+                    <span>Abrir em Conteúdos</span>
                   </Link>
                 )}
 
-              <button
-                type="button"
-                onClick={() => setSelectedItem(null)}
-                style={secondaryButtonStyle}
-              >
-                Fechar
-              </button>
-            </div>
-          </div>
+                {user.role === "client" &&
+                  selectedItem.status === "waiting_client" && (
+                    <Link
+                      href="/client"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#f2b705] px-4 text-xs font-bold text-[#071416] no-underline transition-colors hover:bg-[#eab308]"
+                    >
+                      <span>Ir para Aprovação</span>
+                    </Link>
+                  )}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setSelectedItem(null)}
+                  className="h-9 border-[#1a363b] bg-[#0b1a1d] px-4 text-xs font-semibold text-[#f8fafc] hover:bg-[#143035]"
+                >
+                  Fechar
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       )}
     </AppShell>
@@ -529,15 +638,62 @@ export default function CalendarPage() {
 
 function Legend({ color, label }: { color: string; label: string }) {
   return (
-    <div style={legendItemStyle}>
+    <Badge
+      variant="outline"
+      className="h-6 border-[#1a363b] bg-[#0b1a1d] px-2.5 text-xs font-medium text-[#f8fafc]"
+    >
       <span
-        style={{
-          ...legendDotStyle,
-          backgroundColor: color,
-        }}
+        className="inline-block h-2.5 w-2.5 rounded-full"
+        style={{ backgroundColor: color }}
       />
       <span>{label}</span>
-    </div>
+    </Badge>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const configMap: Record<string, { label: string; className: string }> = {
+    draft: {
+      label: "Rascunho",
+      className: "border-[#1a363b] bg-[#122a2e] text-[#94a8ac]",
+    },
+    in_review: {
+      label: "Em revisão",
+      className: "border-sky-500/30 bg-sky-500/15 text-sky-300",
+    },
+    waiting_client: {
+      label: "Aguardando cliente",
+      className: "border-[#f2b705]/40 bg-[#f2b705]/15 text-[#f2b705]",
+    },
+    approved: {
+      label: "Aprovado",
+      className: "border-emerald-500/30 bg-emerald-500/15 text-emerald-300",
+    },
+    published: {
+      label: "Publicado",
+      className: "border-cyan-500/30 bg-cyan-500/15 text-cyan-300",
+    },
+    changes_requested: {
+      label: "Ajustes solicitados",
+      className: "border-red-500/35 bg-red-500/15 text-red-300",
+    },
+  };
+
+  const config = configMap[status] || {
+    label: status,
+    className: "border-[#1a363b] bg-[#122a2e] text-[#f8fafc]",
+  };
+
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "h-5 shrink-0 px-2 text-xs font-semibold",
+        config.className
+      )}
+    >
+      {config.label}
+    </Badge>
   );
 }
 
@@ -600,449 +756,15 @@ function getStatusLabel(status: string) {
 }
 
 function getStatusColor(status: string) {
-  if (status === "draft") return "#7f8c8d";
-  if (status === "in_review") return "#2980b9";
-  if (status === "approved") return "#27ae60";
-  if (status === "published") return "#8e44ad";
-  if (status === "waiting_client") return "#f39c12";
-  if (status === "changes_requested") return "#d35400";
-  return "#95a5a6";
+  if (status === "draft") return "#94a8ac";
+  if (status === "in_review") return "#38bdf8";
+  if (status === "approved") return "#22c55e";
+  if (status === "published") return "#06b6d4";
+  if (status === "waiting_client") return "#f2b705";
+  if (status === "changes_requested") return "#ef4444";
+  return "#94a8ac";
 }
 
 function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
-
-const toolbarStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  gap: 12,
-  flexWrap: "wrap",
-  marginBottom: 20,
-};
-
-const monthNavStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 12,
-};
-
-const navButtonStyle: React.CSSProperties = {
-  width: 40,
-  height: 40,
-  borderRadius: 10,
-  border: "1px solid #333",
-  background: "#1a1a1a",
-  color: "#fff",
-  cursor: "pointer",
-  fontSize: 18,
-};
-
-const monthLabelStyle: React.CSSProperties = {
-  fontSize: 20,
-  fontWeight: "bold",
-  minWidth: 220,
-};
-
-const selectStyle: React.CSSProperties = {
-  padding: 10,
-  borderRadius: 8,
-  border: "1px solid #333",
-  background: "#1a1a1a",
-  color: "#fff",
-  minWidth: 220,
-};
-
-const loadingBoxStyle: React.CSSProperties = {
-  padding: 20,
-  borderRadius: 12,
-  border: "1px solid #2a2a2a",
-  background: "#111",
-  color: "#aaa",
-};
-
-const weekHeaderStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(7, 1fr)",
-  gap: 10,
-  marginBottom: 10,
-};
-
-const weekHeaderCellStyle: React.CSSProperties = {
-  background: "#111",
-  border: "1px solid #2a2a2a",
-  borderRadius: 10,
-  padding: "10px 12px",
-  textAlign: "center",
-  fontWeight: "bold",
-  color: "#d0d0d0",
-};
-
-const gridStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(7, 1fr)",
-  gap: 10,
-};
-
-const dayCellStyle: React.CSSProperties = {
-  minHeight: 160,
-  background: "#111",
-  border: "1px solid #2a2a2a",
-  borderRadius: 12,
-  padding: 10,
-  display: "flex",
-  flexDirection: "column",
-};
-
-const dayHeaderStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  marginBottom: 8,
-};
-
-const dayNumberStyle: React.CSSProperties = {
-  fontWeight: "bold",
-  fontSize: 16,
-};
-
-const eventsListStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 8,
-};
-
-const eventCardButtonStyle: React.CSSProperties = {
-  width: "100%",
-  textAlign: "left",
-  background: "#1a1a1a",
-  border: "1px solid #2a2a2a",
-  borderRadius: 8,
-  padding: 8,
-  color: "#fff",
-  cursor: "pointer",
-  transition: "background 0.15s ease, border-color 0.15s ease",
-};
-
-const eventTitleStyle: React.CSSProperties = {
-  fontWeight: "bold",
-  fontSize: 13,
-  marginBottom: 4,
-  lineHeight: 1.3,
-};
-
-const eventMetaStyle: React.CSSProperties = {
-  fontSize: 11,
-  color: "#bdbdbd",
-  lineHeight: 1.3,
-};
-
-const emptyTextStyle: React.CSSProperties = {
-  fontSize: 12,
-  color: "#666",
-};
-
-const legendSectionStyle: React.CSSProperties = {
-  marginTop: 24,
-  background: "#111",
-  border: "1px solid #2a2a2a",
-  borderRadius: 12,
-  padding: 16,
-};
-
-const legendTitleStyle: React.CSSProperties = {
-  fontWeight: "bold",
-  marginBottom: 12,
-};
-
-const legendItemsStyle: React.CSSProperties = {
-  display: "flex",
-  gap: 16,
-  flexWrap: "wrap",
-};
-
-const legendItemStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-  color: "#ddd",
-  fontSize: 14,
-};
-
-const legendDotStyle: React.CSSProperties = {
-  width: 12,
-  height: 12,
-  borderRadius: 999,
-  display: "inline-block",
-};
-
-const modalOverlayStyle: React.CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  zIndex: 100,
-  background: "rgba(0, 0, 0, 0.75)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: 16,
-};
-
-const modalCardStyle: React.CSSProperties = {
-  width: "100%",
-  maxWidth: 760,
-  maxHeight: "90vh",
-  overflowY: "auto",
-  background: "#111",
-  border: "1px solid #2a2a2a",
-  borderRadius: 14,
-  padding: 22,
-  boxSizing: "border-box",
-};
-
-const modalHeaderStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "flex-start",
-  gap: 12,
-  paddingBottom: 16,
-  borderBottom: "1px solid #222",
-  marginBottom: 18,
-};
-
-const modalTitleStyle: React.CSSProperties = {
-  margin: 0,
-  marginBottom: 8,
-  fontSize: 22,
-};
-
-const modalMetaRowStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 10,
-  flexWrap: "wrap",
-  fontSize: 13,
-  color: "#bdbdbd",
-};
-
-const clientNameTagStyle: React.CSSProperties = {
-  fontWeight: "bold",
-  color: "#e6e6e6",
-};
-
-const typeTagStyle: React.CSSProperties = {
-  padding: "3px 8px",
-  borderRadius: 6,
-  background: "#262626",
-  color: "#e0e0e0",
-  fontSize: 12,
-  textTransform: "capitalize",
-};
-
-const statusBadgeStyle: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 6,
-  padding: "4px 10px",
-  borderRadius: 999,
-  border: "1px solid #333",
-  background: "#1c1c1c",
-  fontSize: 12,
-  color: "#eee",
-  whiteSpace: "nowrap",
-};
-
-const statusDotStyle: React.CSSProperties = {
-  width: 8,
-  height: 8,
-  borderRadius: 999,
-  display: "inline-block",
-};
-
-const modalCloseIconBtnStyle: React.CSSProperties = {
-  background: "#1a1a1a",
-  border: "1px solid #333",
-  color: "#fff",
-  width: 34,
-  height: 34,
-  borderRadius: 8,
-  cursor: "pointer",
-  flexShrink: 0,
-};
-
-const modalBodyStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 18,
-};
-
-const detailBlockStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 8,
-};
-
-const detailLabelStyle: React.CSSProperties = {
-  fontSize: 12,
-  fontWeight: "bold",
-  textTransform: "uppercase",
-  letterSpacing: 0.5,
-  color: "#9a9a9a",
-};
-
-const detailTextStyle: React.CSSProperties = {
-  background: "#181818",
-  border: "1px solid #262626",
-  borderRadius: 10,
-  padding: 12,
-  fontSize: 14,
-  lineHeight: 1.5,
-  color: "#ececec",
-  whiteSpace: "pre-wrap",
-};
-
-const emptyFilesTextStyle: React.CSSProperties = {
-  fontSize: 13,
-  color: "#888",
-};
-
-const filesGridStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 14,
-};
-
-const fileCardStyle: React.CSSProperties = {
-  background: "#181818",
-  border: "1px solid #2a2a2a",
-  borderRadius: 10,
-  overflow: "hidden",
-};
-
-const mediaLinkWrapperStyle: React.CSSProperties = {
-  display: "block",
-  background: "#0d0d0d",
-  textAlign: "center",
-};
-
-const imagePreviewStyle: React.CSSProperties = {
-  display: "block",
-  maxWidth: "100%",
-  maxHeight: 420,
-  margin: "0 auto",
-  objectFit: "contain",
-};
-
-const videoPreviewStyle: React.CSSProperties = {
-  display: "block",
-  width: "100%",
-  maxHeight: 420,
-  background: "#000",
-};
-
-const fileFooterStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  gap: 12,
-  flexWrap: "wrap",
-  padding: "10px 12px",
-  borderTop: "1px solid #242424",
-};
-
-const genericFileCardStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  gap: 12,
-  flexWrap: "wrap",
-  background: "#181818",
-  border: "1px solid #2a2a2a",
-  borderRadius: 10,
-  padding: "12px 14px",
-};
-
-const fileNameStyle: React.CSSProperties = {
-  fontSize: 13,
-  color: "#e0e0e0",
-  wordBreak: "break-word",
-};
-
-const openLinkStyle: React.CSSProperties = {
-  fontSize: 13,
-  color: "#7fb3ff",
-  textDecoration: "underline",
-  whiteSpace: "nowrap",
-};
-
-const openFileButtonStyle: React.CSSProperties = {
-  padding: "8px 12px",
-  borderRadius: 8,
-  background: "#262626",
-  border: "1px solid #3a3a3a",
-  color: "#fff",
-  textDecoration: "none",
-  fontSize: 13,
-  fontWeight: "bold",
-  whiteSpace: "nowrap",
-};
-
-const modalFooterStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "flex-end",
-  alignItems: "center",
-  gap: 10,
-  flexWrap: "wrap",
-  marginTop: 20,
-  paddingTop: 16,
-  borderTop: "1px solid #222",
-};
-
-const primaryLinkButtonStyle: React.CSSProperties = {
-  padding: "10px 16px",
-  borderRadius: 8,
-  background: "#fff",
-  color: "#111",
-  textDecoration: "none",
-  fontSize: 14,
-  fontWeight: "bold",
-  whiteSpace: "nowrap",
-};
-
-const secondaryButtonStyle: React.CSSProperties = {
-  padding: "10px 16px",
-  borderRadius: 8,
-  border: "1px solid #333",
-  background: "#1a1a1a",
-  color: "#fff",
-  fontSize: 14,
-  fontWeight: "bold",
-  cursor: "pointer",
-};
-
-const fileLinksGroupStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 10,
-  flexWrap: "wrap",
-};
-
-const driveFileLinkStyle: React.CSSProperties = {
-  padding: "6px 10px",
-  borderRadius: 8,
-  border: "1px solid #2b5b3c",
-  background: "rgba(39, 174, 96, 0.15)",
-  color: "#a9e6c1",
-  fontSize: 12,
-  fontWeight: "bold",
-  textDecoration: "none",
-  whiteSpace: "nowrap",
-};
-
-const driveFolderButtonStyle: React.CSSProperties = {
-  padding: "10px 16px",
-  borderRadius: 8,
-  border: "1px solid #2b5b3c",
-  background: "rgba(39, 174, 96, 0.18)",
-  color: "#d5f5e3",
-  textDecoration: "none",
-  fontSize: 14,
-  fontWeight: "bold",
-  whiteSpace: "nowrap",
-};

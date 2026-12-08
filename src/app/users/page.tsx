@@ -1,8 +1,33 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  Building2,
+  Calendar,
+  Check,
+  KeyRound,
+  Mail,
+  Pencil,
+  Shield,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 type Role = "admin" | "creative" | "client";
 
@@ -25,8 +50,16 @@ type FeedbackState = {
   message: string;
 } | null;
 
+const inputClassName =
+  "h-10 border-[#1a363b] bg-[#071416] px-3 text-sm text-[#f8fafc] placeholder:text-[#94a8ac]/70 focus-visible:border-[#f2b705] focus-visible:ring-[#f2b705]/25";
+
+const selectClassName =
+  "h-10 w-full rounded-lg border border-[#1a363b] bg-[#071416] px-3 text-sm text-[#f8fafc] outline-none transition-colors focus:border-[#f2b705] focus:ring-2 focus:ring-[#f2b705]/25";
+
 export default function UsersPage() {
-  const { user, loading: userLoading } = useCurrentUser({ redirectToLogin: true });
+  const { user, loading: userLoading } = useCurrentUser({
+    redirectToLogin: true,
+  });
 
   const [users, setUsers] = useState<UserItem[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -139,7 +172,8 @@ export default function UsersPage() {
       console.error(error);
       setFeedback({
         type: "error",
-        message: error instanceof Error ? error.message : "Erro ao criar usuário.",
+        message:
+          error instanceof Error ? error.message : "Erro ao criar usuário.",
       });
     } finally {
       setCreating(false);
@@ -268,7 +302,8 @@ export default function UsersPage() {
       console.error(error);
       setFeedback({
         type: "error",
-        message: error instanceof Error ? error.message : "Erro ao excluir usuário.",
+        message:
+          error instanceof Error ? error.message : "Erro ao excluir usuário.",
       });
     } finally {
       setDeletingId(null);
@@ -285,7 +320,11 @@ export default function UsersPage() {
         title="Usuários"
         subtitle="Gerenciamento interno de usuários."
       >
-        <div style={emptyBoxStyle}>Você não tem permissão para acessar esta área.</div>
+        <Card className="border border-[#1a363b] bg-[#0d2023] ring-0">
+          <CardContent className="py-6 text-sm text-[#94a8ac]">
+            Você não tem permissão para acessar esta área.
+          </CardContent>
+        </Card>
       </AppShell>
     );
   }
@@ -295,279 +334,148 @@ export default function UsersPage() {
       title="Usuários"
       subtitle="Cadastro e visualização de usuários da plataforma."
     >
-      {feedback && (
-        <div
-          style={{
-            ...feedbackBannerStyle,
-            ...(feedback.type === "success"
-              ? feedbackSuccessStyle
-              : feedbackErrorStyle),
-          }}
-        >
-          <span>{feedback.message}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            style={feedbackCloseButtonStyle}
-            aria-label="Fechar aviso"
+      <div className="flex flex-col gap-6">
+        {feedback && (
+          <div
+            className={cn(
+              "flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm",
+              feedback.type === "success"
+                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                : "border-red-500/40 bg-red-500/15 text-red-200"
+            )}
           >
-            ✕
-          </button>
-        </div>
-      )}
-
-      <section style={sectionStyle}>
-        <h2 style={sectionTitleStyle}>Novo usuário</h2>
-
-        <form onSubmit={handleCreate} style={formStyle}>
-          <input
-            type="text"
-            placeholder="Nome"
-            value={form.name}
-            onChange={(e) =>
-              setForm((current) => ({
-                ...current,
-                name: e.target.value,
-              }))
-            }
-            style={inputStyle}
-          />
-
-          <input
-            type="email"
-            placeholder="Email"
-            value={form.email}
-            onChange={(e) =>
-              setForm((current) => ({
-                ...current,
-                email: e.target.value,
-              }))
-            }
-            style={inputStyle}
-          />
-
-          <input
-            type="password"
-            placeholder="Senha"
-            value={form.password}
-            onChange={(e) =>
-              setForm((current) => ({
-                ...current,
-                password: e.target.value,
-              }))
-            }
-            style={inputStyle}
-          />
-
-          <select
-            value={form.role}
-            onChange={(e) => {
-              const nextRole = e.target.value as Role;
-              setForm((current) => ({
-                ...current,
-                role: nextRole,
-                clientId: nextRole === "client" ? current.clientId : "",
-              }));
-            }}
-            style={inputStyle}
-          >
-            <option value="admin">Admin</option>
-            <option value="creative">Creative</option>
-            <option value="client">Client</option>
-          </select>
-
-          {form.role === "client" && (
-            <select
-              value={form.clientId}
-              onChange={(e) =>
-                setForm((current) => ({
-                  ...current,
-                  clientId: e.target.value,
-                }))
-              }
-              style={inputStyle}
+            <span>{feedback.message}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              onClick={() => setFeedback(null)}
+              aria-label="Fechar aviso"
+              className="text-current hover:bg-white/10"
             >
-              <option value="">Selecione o cliente</option>
-              {clients.map((client) => (
-                <option key={client.id} value={client.id}>
-                  {client.name}
-                </option>
-              ))}
-            </select>
-          )}
-
-          <div style={formButtonRowStyle}>
-            <button type="submit" disabled={creating} style={buttonStyle}>
-              {creating ? "Criando..." : "Criar usuário"}
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section style={sectionStyle}>
-        <h2 style={sectionTitleStyle}>Lista de usuários</h2>
-
-        {loading ? (
-          <div style={emptyBoxStyle}>Carregando usuários...</div>
-        ) : users.length === 0 ? (
-          <div style={emptyBoxStyle}>Nenhum usuário cadastrado.</div>
-        ) : (
-          <div style={listStyle}>
-            {users.map((item) => {
-              const isSelf = item.id === user.id;
-              const isDeleting = deletingId === item.id;
-
-              return (
-                <div key={item.id} style={cardStyle}>
-                  <div style={cardHeaderStyle}>
-                    <div>
-                      <div style={cardTitleStyle}>
-                        {item.name}
-                        {isSelf && <span style={selfTagStyle}>Você</span>}
-                      </div>
-                      <div style={metaStyle}>{item.email}</div>
-                    </div>
-
-                    <div style={cardHeaderRightStyle}>
-                      <div style={badgeStyle}>{item.role}</div>
-
-                      <div style={cardActionsStyle}>
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(item)}
-                          disabled={isDeleting}
-                          style={editButtonStyle}
-                        >
-                          Editar
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(item)}
-                          disabled={isSelf || isDeleting}
-                          title={
-                            isSelf
-                              ? "Você não pode excluir a própria conta"
-                              : "Excluir usuário"
-                          }
-                          style={{
-                            ...deleteButtonStyle,
-                            ...(isSelf || isDeleting
-                              ? disabledButtonStyle
-                              : {}),
-                          }}
-                        >
-                          {isDeleting ? "Excluindo..." : "Excluir"}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div style={metaStyle}>
-                    Cliente: {item.client?.name || "Não vinculado"}
-                  </div>
-
-                  <div style={metaStyle}>
-                    Criado em: {new Date(item.createdAt).toLocaleDateString("pt-BR")}
-                  </div>
-                </div>
-              );
-            })}
+              <X className="size-3.5" />
+            </Button>
           </div>
         )}
-      </section>
 
-      {editingUser && (
-        <div style={modalOverlayStyle} onClick={closeEditModal}>
-          <div style={modalCardStyle} onClick={(e) => e.stopPropagation()}>
-            <div style={modalHeaderStyle}>
-              <div>
-                <h3 style={modalTitleStyle}>Editar usuário</h3>
-                <div style={metaStyle}>{editingUser.email}</div>
-              </div>
+        <Card className="border border-[#1a363b] bg-[#0d2023] ring-0">
+          <CardHeader className="border-b border-[#1a363b] pb-4">
+            <CardTitle className="flex items-center gap-2 text-lg font-bold text-[#f8fafc]">
+              <UserPlus className="size-4 text-[#f2b705]" />
+              <span>Novo usuário</span>
+            </CardTitle>
+            <CardDescription className="text-xs text-[#94a8ac]">
+              Adicione membros da equipe (Admin / Creative) ou contas de acesso
+              para clientes.
+            </CardDescription>
+          </CardHeader>
 
-              <button
-                type="button"
-                onClick={closeEditModal}
-                disabled={savingEdit}
-                style={modalCloseButtonStyle}
-                aria-label="Fechar modal"
-              >
-                ✕
-              </button>
-            </div>
-
-            {editError && (
-              <div style={{ ...feedbackBannerStyle, ...feedbackErrorStyle }}>
-                <span>{editError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSaveEdit} style={modalFormStyle}>
-              <label style={fieldLabelStyle}>
-                <span>Nome</span>
-                <input
+          <CardContent className="pt-4">
+            <form
+              onSubmit={handleCreate}
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            >
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="user-name" className="text-xs text-[#94a8ac]">
+                  Nome
+                </Label>
+                <Input
+                  id="user-name"
                   type="text"
                   placeholder="Nome"
-                  value={editForm.name}
+                  value={form.name}
                   onChange={(e) =>
-                    setEditForm((current) => ({
+                    setForm((current) => ({
                       ...current,
                       name: e.target.value,
                     }))
                   }
-                  style={inputStyle}
+                  className={inputClassName}
                 />
-              </label>
+              </div>
 
-              <label style={fieldLabelStyle}>
-                <span>E-mail</span>
-                <input
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="user-email" className="text-xs text-[#94a8ac]">
+                  E-mail
+                </Label>
+                <Input
+                  id="user-email"
                   type="email"
-                  placeholder="E-mail"
-                  value={editForm.email}
+                  placeholder="Email"
+                  value={form.email}
                   onChange={(e) =>
-                    setEditForm((current) => ({
+                    setForm((current) => ({
                       ...current,
                       email: e.target.value,
                     }))
                   }
-                  style={inputStyle}
+                  className={inputClassName}
                 />
-              </label>
+              </div>
 
-              <label style={fieldLabelStyle}>
-                <span>Perfil</span>
+              <div className="flex flex-col gap-1.5">
+                <Label
+                  htmlFor="user-password"
+                  className="text-xs text-[#94a8ac]"
+                >
+                  Senha
+                </Label>
+                <Input
+                  id="user-password"
+                  type="password"
+                  placeholder="Senha"
+                  value={form.password}
+                  onChange={(e) =>
+                    setForm((current) => ({
+                      ...current,
+                      password: e.target.value,
+                    }))
+                  }
+                  className={inputClassName}
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="user-role" className="text-xs text-[#94a8ac]">
+                  Perfil
+                </Label>
                 <select
-                  value={editForm.role}
+                  id="user-role"
+                  value={form.role}
                   onChange={(e) => {
                     const nextRole = e.target.value as Role;
-                    setEditForm((current) => ({
+                    setForm((current) => ({
                       ...current,
                       role: nextRole,
                       clientId: nextRole === "client" ? current.clientId : "",
                     }));
                   }}
-                  style={inputStyle}
+                  className={selectClassName}
                 >
                   <option value="admin">Admin</option>
                   <option value="creative">Creative</option>
                   <option value="client">Client</option>
                 </select>
-              </label>
+              </div>
 
-              {editForm.role === "client" && (
-                <label style={fieldLabelStyle}>
-                  <span>Cliente vinculado</span>
+              {form.role === "client" && (
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <Label
+                    htmlFor="user-client"
+                    className="text-xs text-[#94a8ac]"
+                  >
+                    Cliente vinculado
+                  </Label>
                   <select
-                    value={editForm.clientId}
+                    id="user-client"
+                    value={form.clientId}
                     onChange={(e) =>
-                      setEditForm((current) => ({
+                      setForm((current) => ({
                         ...current,
                         clientId: e.target.value,
                       }))
                     }
-                    style={inputStyle}
+                    className={selectClassName}
                   >
                     <option value="">Selecione o cliente</option>
                     {clients.map((client) => (
@@ -576,294 +484,381 @@ export default function UsersPage() {
                       </option>
                     ))}
                   </select>
-                </label>
+                </div>
               )}
 
-              <label style={fieldLabelStyle}>
-                <span>Nova senha (opcional — deixe em branco para manter a atual)</span>
-                <input
-                  type="password"
-                  placeholder="Deixe em branco para manter a senha atual"
-                  value={editForm.password}
-                  onChange={(e) =>
-                    setEditForm((current) => ({
-                      ...current,
-                      password: e.target.value,
-                    }))
-                  }
-                  style={inputStyle}
-                />
-              </label>
-
-              <div style={modalActionsStyle}>
-                <button
-                  type="button"
-                  onClick={closeEditModal}
-                  disabled={savingEdit}
-                  style={secondaryButtonStyle}
+              <div className="flex justify-end sm:col-span-2 lg:col-span-4">
+                <Button
+                  type="submit"
+                  disabled={creating}
+                  className="h-10 bg-[#f2b705] px-5 text-sm font-bold text-[#071416] hover:bg-[#eab308]"
                 >
-                  Cancelar
-                </button>
-
-                <button type="submit" disabled={savingEdit} style={buttonStyle}>
-                  {savingEdit ? "Salvando..." : "Salvar alterações"}
-                </button>
+                  <UserPlus className="size-4" />
+                  <span>{creating ? "Criando..." : "Criar usuário"}</span>
+                </Button>
               </div>
             </form>
-          </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border border-[#1a363b] bg-[#0d2023] ring-0">
+          <CardHeader className="border-b border-[#1a363b] pb-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-lg font-bold text-[#f8fafc]">
+                  <Users className="size-4 text-[#f2b705]" />
+                  <span>Lista de usuários</span>
+                </CardTitle>
+                <CardDescription className="mt-0.5 text-xs text-[#94a8ac]">
+                  Gerencie perfis, vínculos com clientes e credenciais de
+                  acesso.
+                </CardDescription>
+              </div>
+              <Badge
+                variant="outline"
+                className="border-[#1a363b] bg-[#0b1a1d] text-[#f2b705]"
+              >
+                {users.length} usuário(s)
+              </Badge>
+            </div>
+          </CardHeader>
+
+          <CardContent className="pt-4">
+            {loading ? (
+              <p className="m-0 py-4 text-sm text-[#94a8ac]">
+                Carregando usuários...
+              </p>
+            ) : users.length === 0 ? (
+              <p className="m-0 py-4 text-sm text-[#94a8ac]">
+                Nenhum usuário cadastrado.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {users.map((item) => {
+                  const isSelf = item.id === user.id;
+                  const isDeleting = deletingId === item.id;
+
+                  return (
+                    <Card
+                      key={item.id}
+                      className="border border-[#1a363b] bg-[#0b1a1d] py-4 ring-0"
+                    >
+                      <CardContent className="flex flex-col gap-3">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-base font-bold text-[#f8fafc]">
+                                {item.name}
+                              </span>
+                              {isSelf && (
+                                <Badge
+                                  variant="secondary"
+                                  className="h-5 bg-[#143035] px-2 text-[11px] font-semibold text-[#f2b705]"
+                                >
+                                  Você
+                                </Badge>
+                              )}
+                            </div>
+                            <div className="mt-1 flex items-center gap-1.5 text-xs text-[#94a8ac]">
+                              <Mail className="size-3.5 shrink-0" />
+                              <span className="truncate">{item.email}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <RoleBadge role={item.role} />
+
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openEditModal(item)}
+                              disabled={isDeleting}
+                              className="h-8 border-[#1a363b] bg-[#0d2023] px-3 text-xs font-semibold text-[#f8fafc] hover:bg-[#143035]"
+                            >
+                              <Pencil className="size-3.5 text-[#f2b705]" />
+                              <span>Editar</span>
+                            </Button>
+
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => handleDelete(item)}
+                              disabled={isSelf || isDeleting}
+                              title={
+                                isSelf
+                                  ? "Você não pode excluir a própria conta"
+                                  : "Excluir usuário"
+                              }
+                              className="h-8 border border-red-500/30 bg-red-500/15 px-3 text-xs font-semibold text-red-300 hover:bg-red-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+                            >
+                              <Trash2 className="size-3.5" />
+                              <span>
+                                {isDeleting ? "Excluindo..." : "Excluir"}
+                              </span>
+                            </Button>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-[#1a363b] pt-2.5 text-xs text-[#94a8ac]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Building2 className="size-3.5 text-[#f2b705]" />
+                            <span>
+                              Cliente:{" "}
+                              <span className="text-[#f8fafc]">
+                                {item.client?.name || "Não vinculado"}
+                              </span>
+                            </span>
+                          </span>
+
+                          <span className="inline-flex items-center gap-1.5">
+                            <Calendar className="size-3.5" />
+                            <span>
+                              Criado em:{" "}
+                              <span className="text-[#f8fafc]">
+                                {new Date(item.createdAt).toLocaleDateString(
+                                  "pt-BR"
+                                )}
+                              </span>
+                            </span>
+                          </span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {editingUser && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          onClick={closeEditModal}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Editar usuário"
+        >
+          <Card
+            className="w-full max-w-[520px] border border-[#1a363b] bg-[#0d2023] py-5 ring-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader className="border-b border-[#1a363b] pb-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <CardTitle className="text-lg font-bold text-[#f8fafc]">
+                    Editar usuário
+                  </CardTitle>
+                  <CardDescription className="mt-1 text-xs text-[#94a8ac]">
+                    {editingUser.email}
+                  </CardDescription>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  onClick={closeEditModal}
+                  disabled={savingEdit}
+                  aria-label="Fechar modal"
+                  className="border-[#1a363b] bg-[#0b1a1d] text-[#f8fafc] hover:bg-[#143035]"
+                >
+                  <X className="size-4" />
+                </Button>
+              </div>
+            </CardHeader>
+
+            <CardContent className="pt-4">
+              {editError && (
+                <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/15 px-3.5 py-2.5 text-sm text-red-200">
+                  {editError}
+                </div>
+              )}
+
+              <form onSubmit={handleSaveEdit} className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="edit-name" className="text-xs text-[#94a8ac]">
+                    Nome
+                  </Label>
+                  <Input
+                    id="edit-name"
+                    type="text"
+                    placeholder="Nome"
+                    value={editForm.name}
+                    onChange={(e) =>
+                      setEditForm((current) => ({
+                        ...current,
+                        name: e.target.value,
+                      }))
+                    }
+                    className={inputClassName}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label
+                    htmlFor="edit-email"
+                    className="text-xs text-[#94a8ac]"
+                  >
+                    E-mail
+                  </Label>
+                  <Input
+                    id="edit-email"
+                    type="email"
+                    placeholder="E-mail"
+                    value={editForm.email}
+                    onChange={(e) =>
+                      setEditForm((current) => ({
+                        ...current,
+                        email: e.target.value,
+                      }))
+                    }
+                    className={inputClassName}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="edit-role" className="text-xs text-[#94a8ac]">
+                    Perfil
+                  </Label>
+                  <select
+                    id="edit-role"
+                    value={editForm.role}
+                    onChange={(e) => {
+                      const nextRole = e.target.value as Role;
+                      setEditForm((current) => ({
+                        ...current,
+                        role: nextRole,
+                        clientId: nextRole === "client" ? current.clientId : "",
+                      }));
+                    }}
+                    className={selectClassName}
+                  >
+                    <option value="admin">Admin</option>
+                    <option value="creative">Creative</option>
+                    <option value="client">Client</option>
+                  </select>
+                </div>
+
+                {editForm.role === "client" && (
+                  <div className="flex flex-col gap-1.5">
+                    <Label
+                      htmlFor="edit-client"
+                      className="text-xs text-[#94a8ac]"
+                    >
+                      Cliente vinculado
+                    </Label>
+                    <select
+                      id="edit-client"
+                      value={editForm.clientId}
+                      onChange={(e) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          clientId: e.target.value,
+                        }))
+                      }
+                      className={selectClassName}
+                    >
+                      <option value="">Selecione o cliente</option>
+                      {clients.map((client) => (
+                        <option key={client.id} value={client.id}>
+                          {client.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div className="flex flex-col gap-1.5">
+                  <Label
+                    htmlFor="edit-password"
+                    className="text-xs text-[#94a8ac]"
+                  >
+                    <KeyRound className="size-3.5 text-[#f2b705]" />
+                    <span>
+                      Nova senha (opcional — deixe em branco para manter a
+                      atual)
+                    </span>
+                  </Label>
+                  <Input
+                    id="edit-password"
+                    type="password"
+                    placeholder="Deixe em branco para manter a senha atual"
+                    value={editForm.password}
+                    onChange={(e) =>
+                      setEditForm((current) => ({
+                        ...current,
+                        password: e.target.value,
+                      }))
+                    }
+                    className={inputClassName}
+                  />
+                </div>
+
+                <div className="mt-2 flex flex-wrap justify-end gap-2.5 border-t border-[#1a363b] pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={closeEditModal}
+                    disabled={savingEdit}
+                    className="h-9 border-[#1a363b] bg-[#0b1a1d] px-4 text-sm text-[#f8fafc] hover:bg-[#143035]"
+                  >
+                    Cancelar
+                  </Button>
+
+                  <Button
+                    type="submit"
+                    disabled={savingEdit}
+                    className="h-9 bg-[#f2b705] px-4 text-sm font-bold text-[#071416] hover:bg-[#eab308]"
+                  >
+                    <Check className="size-4" />
+                    <span>
+                      {savingEdit ? "Salvando..." : "Salvar alterações"}
+                    </span>
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
         </div>
       )}
     </AppShell>
   );
 }
 
-const feedbackBannerStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "center",
-  gap: 12,
-  padding: "12px 16px",
-  borderRadius: 10,
-  marginBottom: 20,
-  fontSize: 14,
-};
+function RoleBadge({ role }: { role: Role }) {
+  if (role === "admin") {
+    return (
+      <Badge
+        variant="outline"
+        className="h-6 border-[#f2b705]/40 bg-[#f2b705]/15 px-2.5 text-xs font-semibold text-[#f2b705]"
+      >
+        <Shield className="size-3" />
+        <span>admin</span>
+      </Badge>
+    );
+  }
 
-const feedbackSuccessStyle: React.CSSProperties = {
-  background: "rgba(39, 174, 96, 0.15)",
-  border: "1px solid #27ae60",
-  color: "#d5f5e3",
-};
+  if (role === "creative") {
+    return (
+      <Badge
+        variant="outline"
+        className="h-6 border-sky-500/35 bg-sky-500/15 px-2.5 text-xs font-semibold text-sky-300"
+      >
+        <span>creative</span>
+      </Badge>
+    );
+  }
 
-const feedbackErrorStyle: React.CSSProperties = {
-  background: "rgba(192, 57, 43, 0.18)",
-  border: "1px solid #c0392b",
-  color: "#fadbd8",
-};
-
-const feedbackCloseButtonStyle: React.CSSProperties = {
-  background: "transparent",
-  border: "none",
-  color: "inherit",
-  cursor: "pointer",
-  fontSize: 14,
-  padding: 4,
-};
-
-const sectionStyle: React.CSSProperties = {
-  background: "#111",
-  border: "1px solid #2a2a2a",
-  borderRadius: 12,
-  padding: 20,
-  marginBottom: 24,
-};
-
-const sectionTitleStyle: React.CSSProperties = {
-  marginTop: 0,
-  marginBottom: 16,
-  fontSize: 22,
-};
-
-const formStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-  gap: 12,
-};
-
-const formButtonRowStyle: React.CSSProperties = {
-  gridColumn: "1 / -1",
-  display: "flex",
-  justifyContent: "flex-end",
-};
-
-const inputStyle: React.CSSProperties = {
-  padding: 12,
-  borderRadius: 8,
-  border: "1px solid #333",
-  background: "#1a1a1a",
-  color: "#fff",
-  width: "100%",
-  boxSizing: "border-box",
-};
-
-const buttonStyle: React.CSSProperties = {
-  padding: "12px 14px",
-  borderRadius: 8,
-  border: "none",
-  background: "#fff",
-  color: "#111",
-  fontWeight: "bold",
-  cursor: "pointer",
-};
-
-const secondaryButtonStyle: React.CSSProperties = {
-  padding: "12px 14px",
-  borderRadius: 8,
-  border: "1px solid #333",
-  background: "#1a1a1a",
-  color: "#fff",
-  fontWeight: "bold",
-  cursor: "pointer",
-};
-
-const emptyBoxStyle: React.CSSProperties = {
-  padding: 20,
-  borderRadius: 12,
-  background: "#111",
-  border: "1px solid #2a2a2a",
-  color: "#aaa",
-};
-
-const listStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 12,
-};
-
-const cardStyle: React.CSSProperties = {
-  background: "#1a1a1a",
-  border: "1px solid #2a2a2a",
-  borderRadius: 10,
-  padding: 16,
-};
-
-const cardHeaderStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "flex-start",
-  gap: 12,
-  flexWrap: "wrap",
-  marginBottom: 10,
-};
-
-const cardHeaderRightStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 10,
-  flexWrap: "wrap",
-};
-
-const cardActionsStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-};
-
-const cardTitleStyle: React.CSSProperties = {
-  fontSize: 18,
-  fontWeight: "bold",
-  marginBottom: 4,
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-};
-
-const selfTagStyle: React.CSSProperties = {
-  fontSize: 11,
-  fontWeight: "normal",
-  padding: "2px 8px",
-  borderRadius: 999,
-  background: "#2a2a2a",
-  color: "#ccc",
-};
-
-const badgeStyle: React.CSSProperties = {
-  padding: "6px 10px",
-  borderRadius: 999,
-  background: "#2a2a2a",
-  fontSize: 12,
-  whiteSpace: "nowrap",
-};
-
-const editButtonStyle: React.CSSProperties = {
-  padding: "6px 12px",
-  borderRadius: 8,
-  border: "1px solid #3a3a3a",
-  background: "#252525",
-  color: "#fff",
-  fontSize: 13,
-  cursor: "pointer",
-};
-
-const deleteButtonStyle: React.CSSProperties = {
-  padding: "6px 12px",
-  borderRadius: 8,
-  border: "1px solid #5c2620",
-  background: "#3a1916",
-  color: "#fadbd8",
-  fontSize: 13,
-  cursor: "pointer",
-};
-
-const disabledButtonStyle: React.CSSProperties = {
-  opacity: 0.45,
-  cursor: "not-allowed",
-};
-
-const metaStyle: React.CSSProperties = {
-  color: "#bdbdbd",
-  fontSize: 13,
-  marginBottom: 6,
-};
-
-const modalOverlayStyle: React.CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  zIndex: 100,
-  background: "rgba(0, 0, 0, 0.72)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: 16,
-};
-
-const modalCardStyle: React.CSSProperties = {
-  width: "100%",
-  maxWidth: 520,
-  background: "#111",
-  border: "1px solid #2a2a2a",
-  borderRadius: 12,
-  padding: 20,
-  boxSizing: "border-box",
-};
-
-const modalHeaderStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "flex-start",
-  gap: 12,
-  marginBottom: 16,
-};
-
-const modalTitleStyle: React.CSSProperties = {
-  margin: 0,
-  marginBottom: 4,
-  fontSize: 20,
-};
-
-const modalCloseButtonStyle: React.CSSProperties = {
-  background: "#1a1a1a",
-  border: "1px solid #333",
-  color: "#fff",
-  width: 32,
-  height: 32,
-  borderRadius: 8,
-  cursor: "pointer",
-};
-
-const modalFormStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 14,
-};
-
-const fieldLabelStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 6,
-  fontSize: 13,
-  color: "#d0d0d0",
-};
-
-const modalActionsStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "flex-end",
-  gap: 10,
-  marginTop: 6,
-};
+  return (
+    <Badge
+      variant="outline"
+      className="h-6 border-emerald-500/35 bg-emerald-500/15 px-2.5 text-xs font-semibold text-emerald-300"
+    >
+      <span>client</span>
+    </Badge>
+  );
+}
