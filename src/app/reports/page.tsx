@@ -1,8 +1,37 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { LucideIcon } from "lucide-react";
+import {
+  BarChart3,
+  Building2,
+  Calendar,
+  Check,
+  Eye,
+  FileBarChart2,
+  MousePointerClick,
+  Pencil,
+  Plus,
+  Trash2,
+  TrendingUp,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 type Client = {
   id: string;
@@ -47,8 +76,19 @@ const initialForm: ReportForm = {
   notes: "",
 };
 
+const inputClassName =
+  "h-10 border-[#1a363b] bg-[#071416] px-3 text-sm text-[#f8fafc] placeholder:text-[#94a8ac]/70 focus-visible:border-[#f2b705] focus-visible:ring-[#f2b705]/25";
+
+const selectClassName =
+  "h-10 w-full rounded-lg border border-[#1a363b] bg-[#071416] px-3 text-sm text-[#f8fafc] outline-none transition-colors focus:border-[#f2b705] focus:ring-2 focus:ring-[#f2b705]/25";
+
+const textareaClassName =
+  "min-h-[90px] w-full resize-y rounded-lg border border-[#1a363b] bg-[#071416] px-3 py-2.5 text-sm text-[#f8fafc] placeholder:text-[#94a8ac]/70 outline-none transition-colors focus:border-[#f2b705] focus:ring-2 focus:ring-[#f2b705]/25";
+
 export default function ReportsPage() {
-  const { user, loading: userLoading } = useCurrentUser({ redirectToLogin: true });
+  const { user, loading: userLoading } = useCurrentUser({
+    redirectToLogin: true,
+  });
 
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -65,8 +105,8 @@ export default function ReportsPage() {
   async function loadData() {
     try {
       const [reportsRes, clientsRes] = await Promise.all([
-        fetch("/api/reports", { cache: "no-store" }),
-        fetch("/api/clients", { cache: "no-store" }),
+        fetch("/api/reports", { credentials: "include", cache: "no-store" }),
+        fetch("/api/clients", { credentials: "include", cache: "no-store" }),
       ]);
 
       const [reportsData, clientsData] = await Promise.all([
@@ -136,14 +176,14 @@ export default function ReportsPage() {
       reach: Math.round(totals.reach / visibleReports.length),
       engagement: Math.round(totals.engagement / visibleReports.length),
       clicks: Math.round(totals.clicks / visibleReports.length),
-      followersGained: Math.round(totals.followersGained / visibleReports.length),
+      followersGained: Math.round(
+        totals.followersGained / visibleReports.length
+      ),
     };
   }, [totals, visibleReports]);
 
   const bestReportsByReach = useMemo(() => {
-    return [...visibleReports]
-      .sort((a, b) => b.reach - a.reach)
-      .slice(0, 5);
+    return [...visibleReports].sort((a, b) => b.reach - a.reach).slice(0, 5);
   }, [visibleReports]);
 
   async function handleCreate(event: React.FormEvent<HTMLFormElement>) {
@@ -162,6 +202,7 @@ export default function ReportsPage() {
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify(form),
       });
 
@@ -215,6 +256,7 @@ export default function ReportsPage() {
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify(editingForm),
       });
 
@@ -228,7 +270,9 @@ export default function ReportsPage() {
       await loadData();
     } catch (error) {
       console.error(error);
-      alert(error instanceof Error ? error.message : "Erro ao editar relatório.");
+      alert(
+        error instanceof Error ? error.message : "Erro ao editar relatório."
+      );
     } finally {
       setSavingId(null);
     }
@@ -246,6 +290,7 @@ export default function ReportsPage() {
 
       const response = await fetch(`/api/reports/${reportId}`, {
         method: "DELETE",
+        credentials: "include",
       });
 
       const data = await response.json();
@@ -254,10 +299,16 @@ export default function ReportsPage() {
         throw new Error(data?.message || "Erro ao excluir relatório.");
       }
 
+      if (editingId === reportId) {
+        cancelEdit();
+      }
+
       await loadData();
     } catch (error) {
       console.error(error);
-      alert(error instanceof Error ? error.message : "Erro ao excluir relatório.");
+      alert(
+        error instanceof Error ? error.message : "Erro ao excluir relatório."
+      );
     } finally {
       setDeletingId(null);
     }
@@ -272,377 +323,690 @@ export default function ReportsPage() {
       title="Relatórios"
       subtitle="KPIs e análise de desempenho por cliente."
     >
-      <section style={sectionStyle}>
-        <h2 style={sectionTitleStyle}>Resumo analítico</h2>
-
-        <div style={topCardsGridStyle}>
-          <BigStatCard title="Relatórios" value={visibleReports.length} subtitle="quantidade total" />
-          <BigStatCard title="Impressões" value={formatNumber(totals.impressions)} subtitle={`média ${formatNumber(averages.impressions)}`} />
-          <BigStatCard title="Alcance" value={formatNumber(totals.reach)} subtitle={`média ${formatNumber(averages.reach)}`} />
-          <BigStatCard title="Engajamento" value={formatNumber(totals.engagement)} subtitle={`média ${formatNumber(averages.engagement)}`} />
-        </div>
-      </section>
-
-      {user.role !== "client" && (
-        <section style={sectionStyle}>
-          <h2 style={sectionTitleStyle}>Novo relatório</h2>
-
-          <form onSubmit={handleCreate} style={formStyle}>
-            <input
-              type="text"
-              placeholder="Título"
-              value={form.title}
-              onChange={(e) =>
-                setForm((current) => ({
-                  ...current,
-                  title: e.target.value,
-                }))
-              }
-              style={inputStyle}
-            />
-
-            <input
-              type="text"
-              placeholder="Período (ex: Abril 2026)"
-              value={form.periodLabel}
-              onChange={(e) =>
-                setForm((current) => ({
-                  ...current,
-                  periodLabel: e.target.value,
-                }))
-              }
-              style={inputStyle}
-            />
-
-            <select
-              value={form.clientId}
-              onChange={(e) =>
-                setForm((current) => ({
-                  ...current,
-                  clientId: e.target.value,
-                }))
-              }
-              style={inputStyle}
+      <div className="flex flex-col gap-6">
+        <section className="flex flex-col gap-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="m-0 text-lg font-bold tracking-tight text-[#f8fafc]">
+              Resumo analítico
+            </h2>
+            <Badge
+              variant="outline"
+              className="border-[#1a363b] bg-[#0d2023] text-[#94a8ac]"
             >
-              <option value="">Selecione o cliente</option>
-              {clients.map((client) => (
-                <option key={client.id} value={client.id}>
-                  {client.name}
-                </option>
-              ))}
-            </select>
+              {visibleReports.length} relatório(s)
+            </Badge>
+          </div>
 
-            <input
-              type="number"
-              placeholder="Impressões"
-              value={form.impressions}
-              onChange={(e) =>
-                setForm((current) => ({
-                  ...current,
-                  impressions: e.target.value,
-                }))
-              }
-              style={inputStyle}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <BigStatCard
+              title="Relatórios"
+              value={visibleReports.length}
+              subtitle="quantidade total"
+              icon={FileBarChart2}
+              accentClass="border-l-[#94a8ac]"
+              iconClass="text-[#94a8ac]"
             />
-
-            <input
-              type="number"
-              placeholder="Alcance"
-              value={form.reach}
-              onChange={(e) =>
-                setForm((current) => ({
-                  ...current,
-                  reach: e.target.value,
-                }))
-              }
-              style={inputStyle}
+            <BigStatCard
+              title="Impressões"
+              value={formatNumber(totals.impressions)}
+              subtitle={`média ${formatNumber(averages.impressions)}`}
+              icon={Eye}
+              accentClass="border-l-sky-400"
+              iconClass="text-sky-400"
             />
-
-            <input
-              type="number"
-              placeholder="Engajamento"
-              value={form.engagement}
-              onChange={(e) =>
-                setForm((current) => ({
-                  ...current,
-                  engagement: e.target.value,
-                }))
-              }
-              style={inputStyle}
+            <BigStatCard
+              title="Alcance"
+              value={formatNumber(totals.reach)}
+              subtitle={`média ${formatNumber(averages.reach)}`}
+              icon={Users}
+              accentClass="border-l-emerald-500"
+              iconClass="text-emerald-400"
             />
-
-            <input
-              type="number"
-              placeholder="Cliques"
-              value={form.clicks}
-              onChange={(e) =>
-                setForm((current) => ({
-                  ...current,
-                  clicks: e.target.value,
-                }))
-              }
-              style={inputStyle}
+            <BigStatCard
+              title="Engajamento"
+              value={formatNumber(totals.engagement)}
+              subtitle={`média ${formatNumber(averages.engagement)}`}
+              icon={TrendingUp}
+              accentClass="border-l-[#f2b705]"
+              iconClass="text-[#f2b705]"
             />
-
-            <input
-              type="number"
-              placeholder="Seguidores ganhos"
-              value={form.followersGained}
-              onChange={(e) =>
-                setForm((current) => ({
-                  ...current,
-                  followersGained: e.target.value,
-                }))
-              }
-              style={inputStyle}
-            />
-
-            <textarea
-              placeholder="Observações"
-              value={form.notes}
-              onChange={(e) =>
-                setForm((current) => ({
-                  ...current,
-                  notes: e.target.value,
-                }))
-              }
-              style={textareaStyle}
-            />
-
-            <div style={formButtonRowStyle}>
-              <button type="submit" disabled={creating} style={buttonStyle}>
-                {creating ? "Criando..." : "Criar relatório"}
-              </button>
-            </div>
-          </form>
+          </div>
         </section>
-      )}
 
-      <section style={twoColumnsStyle}>
-        <div style={panelStyle}>
-          <h2 style={sectionTitleStyle}>Melhores relatórios por alcance</h2>
+        {user.role !== "client" && (
+          <Card className="border border-[#1a363b] bg-[#0d2023] ring-0">
+            <CardHeader className="border-b border-[#1a363b] pb-4">
+              <CardTitle className="flex items-center gap-2 text-lg font-bold text-[#f8fafc]">
+                <Plus className="size-4 text-[#f2b705]" />
+                <span>Novo relatório</span>
+              </CardTitle>
+              <CardDescription className="text-xs text-[#94a8ac]">
+                Registre os KPIs de desempenho de um período para o cliente.
+              </CardDescription>
+            </CardHeader>
 
-          {bestReportsByReach.length === 0 ? (
-            <p style={mutedTextStyle}>Sem dados suficientes.</p>
-          ) : (
-            <SimpleComparisonChart
-              data={bestReportsByReach.map((report) => ({
-                label: `${report.client.name} • ${report.periodLabel}`,
-                value: report.reach,
-                secondary: `${report.title} • Eng: ${formatNumber(report.engagement)}`,
-              }))}
-            />
-          )}
-        </div>
-
-        <div style={panelStyle}>
-          <h2 style={sectionTitleStyle}>Médias por relatório</h2>
-
-          <div style={statsGridStyle}>
-            <StatItem label="Impressões" value={averages.impressions} />
-            <StatItem label="Alcance" value={averages.reach} />
-            <StatItem label="Engajamento" value={averages.engagement} />
-            <StatItem label="Cliques" value={averages.clicks} />
-            <StatItem label="Seguidores ganhos" value={averages.followersGained} />
-          </div>
-        </div>
-      </section>
-
-      <section style={sectionStyle}>
-        <h2 style={sectionTitleStyle}>Lista de relatórios</h2>
-
-        {loading ? (
-          <div style={emptyBoxStyle}>Carregando relatórios...</div>
-        ) : visibleReports.length === 0 ? (
-          <div style={emptyBoxStyle}>Nenhum relatório cadastrado.</div>
-        ) : (
-          <div style={listStyle}>
-            {visibleReports.map((report) => {
-              const isEditing = editingId === report.id;
-              const isSaving = savingId === report.id;
-              const isDeleting = deletingId === report.id;
-
-              return (
-                <div key={report.id} style={cardStyle}>
-                  {isEditing ? (
-                    <>
-                      <div style={formStyle}>
-                        <input
-                          type="text"
-                          value={editingForm.title}
-                          onChange={(e) =>
-                            setEditingForm((current) => ({
-                              ...current,
-                              title: e.target.value,
-                            }))
-                          }
-                          style={inputStyle}
-                        />
-
-                        <input
-                          type="text"
-                          value={editingForm.periodLabel}
-                          onChange={(e) =>
-                            setEditingForm((current) => ({
-                              ...current,
-                              periodLabel: e.target.value,
-                            }))
-                          }
-                          style={inputStyle}
-                        />
-
-                        <input
-                          type="number"
-                          value={editingForm.impressions}
-                          onChange={(e) =>
-                            setEditingForm((current) => ({
-                              ...current,
-                              impressions: e.target.value,
-                            }))
-                          }
-                          style={inputStyle}
-                        />
-
-                        <input
-                          type="number"
-                          value={editingForm.reach}
-                          onChange={(e) =>
-                            setEditingForm((current) => ({
-                              ...current,
-                              reach: e.target.value,
-                            }))
-                          }
-                          style={inputStyle}
-                        />
-
-                        <input
-                          type="number"
-                          value={editingForm.engagement}
-                          onChange={(e) =>
-                            setEditingForm((current) => ({
-                              ...current,
-                              engagement: e.target.value,
-                            }))
-                          }
-                          style={inputStyle}
-                        />
-
-                        <input
-                          type="number"
-                          value={editingForm.clicks}
-                          onChange={(e) =>
-                            setEditingForm((current) => ({
-                              ...current,
-                              clicks: e.target.value,
-                            }))
-                          }
-                          style={inputStyle}
-                        />
-
-                        <input
-                          type="number"
-                          value={editingForm.followersGained}
-                          onChange={(e) =>
-                            setEditingForm((current) => ({
-                              ...current,
-                              followersGained: e.target.value,
-                            }))
-                          }
-                          style={inputStyle}
-                        />
-
-                        <textarea
-                          value={editingForm.notes}
-                          onChange={(e) =>
-                            setEditingForm((current) => ({
-                              ...current,
-                              notes: e.target.value,
-                            }))
-                          }
-                          style={textareaStyle}
-                        />
-                      </div>
-
-                      <div style={actionsStyle}>
-                        <button
-                          type="button"
-                          onClick={() => handleSave(report.id)}
-                          disabled={isSaving}
-                          style={buttonStyle}
-                        >
-                          {isSaving ? "Salvando..." : "Salvar"}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={cancelEdit}
-                          disabled={isSaving}
-                          style={secondaryButtonStyle}
-                        >
-                          Cancelar
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div style={cardHeaderStyle}>
-                        <div>
-                          <div style={cardTitleStyle}>{report.title}</div>
-                          <div style={metaStyle}>
-                            Cliente: {report.client.name}
-                          </div>
-                          <div style={metaStyle}>
-                            Período: {report.periodLabel}
-                          </div>
-                        </div>
-
-                        <div style={badgeStyle}>Relatório</div>
-                      </div>
-
-                      <div style={statsGridStyle}>
-                        <StatItem label="Impressões" value={report.impressions} />
-                        <StatItem label="Alcance" value={report.reach} />
-                        <StatItem label="Engajamento" value={report.engagement} />
-                        <StatItem label="Cliques" value={report.clicks} />
-                        <StatItem label="Seguidores ganhos" value={report.followersGained} />
-                      </div>
-
-                      <div style={notesStyle}>
-                        {report.notes?.trim() || "Sem observações."}
-                      </div>
-
-                      <div style={metaStyle}>
-                        Criado em: {new Date(report.createdAt).toLocaleDateString("pt-BR")}
-                      </div>
-
-                      {user.role !== "client" && (
-                        <div style={actionsStyle}>
-                          <button
-                            type="button"
-                            onClick={() => startEdit(report)}
-                            style={buttonStyle}
-                          >
-                            Editar
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(report.id)}
-                            disabled={isDeleting}
-                            style={dangerButtonStyle}
-                          >
-                            {isDeleting ? "Excluindo..." : "Excluir"}
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  )}
+            <CardContent className="pt-4">
+              <form
+                onSubmit={handleCreate}
+                className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+              >
+                <div className="flex flex-col gap-1.5">
+                  <Label
+                    htmlFor="report-title"
+                    className="text-xs text-[#94a8ac]"
+                  >
+                    Título
+                  </Label>
+                  <Input
+                    id="report-title"
+                    type="text"
+                    placeholder="Título"
+                    value={form.title}
+                    onChange={(e) =>
+                      setForm((current) => ({
+                        ...current,
+                        title: e.target.value,
+                      }))
+                    }
+                    className={inputClassName}
+                  />
                 </div>
-              );
-            })}
-          </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label
+                    htmlFor="report-period"
+                    className="text-xs text-[#94a8ac]"
+                  >
+                    Período
+                  </Label>
+                  <Input
+                    id="report-period"
+                    type="text"
+                    placeholder="Período (ex: Abril 2026)"
+                    value={form.periodLabel}
+                    onChange={(e) =>
+                      setForm((current) => ({
+                        ...current,
+                        periodLabel: e.target.value,
+                      }))
+                    }
+                    className={inputClassName}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label
+                    htmlFor="report-client"
+                    className="text-xs text-[#94a8ac]"
+                  >
+                    Cliente
+                  </Label>
+                  <select
+                    id="report-client"
+                    value={form.clientId}
+                    onChange={(e) =>
+                      setForm((current) => ({
+                        ...current,
+                        clientId: e.target.value,
+                      }))
+                    }
+                    className={selectClassName}
+                  >
+                    <option value="">Selecione o cliente</option>
+                    {clients.map((client) => (
+                      <option key={client.id} value={client.id}>
+                        {client.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label
+                    htmlFor="report-impressions"
+                    className="text-xs text-[#94a8ac]"
+                  >
+                    Impressões
+                  </Label>
+                  <Input
+                    id="report-impressions"
+                    type="number"
+                    placeholder="Impressões"
+                    value={form.impressions}
+                    onChange={(e) =>
+                      setForm((current) => ({
+                        ...current,
+                        impressions: e.target.value,
+                      }))
+                    }
+                    className={inputClassName}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label
+                    htmlFor="report-reach"
+                    className="text-xs text-[#94a8ac]"
+                  >
+                    Alcance
+                  </Label>
+                  <Input
+                    id="report-reach"
+                    type="number"
+                    placeholder="Alcance"
+                    value={form.reach}
+                    onChange={(e) =>
+                      setForm((current) => ({
+                        ...current,
+                        reach: e.target.value,
+                      }))
+                    }
+                    className={inputClassName}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label
+                    htmlFor="report-engagement"
+                    className="text-xs text-[#94a8ac]"
+                  >
+                    Engajamento
+                  </Label>
+                  <Input
+                    id="report-engagement"
+                    type="number"
+                    placeholder="Engajamento"
+                    value={form.engagement}
+                    onChange={(e) =>
+                      setForm((current) => ({
+                        ...current,
+                        engagement: e.target.value,
+                      }))
+                    }
+                    className={inputClassName}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label
+                    htmlFor="report-clicks"
+                    className="text-xs text-[#94a8ac]"
+                  >
+                    Cliques
+                  </Label>
+                  <Input
+                    id="report-clicks"
+                    type="number"
+                    placeholder="Cliques"
+                    value={form.clicks}
+                    onChange={(e) =>
+                      setForm((current) => ({
+                        ...current,
+                        clicks: e.target.value,
+                      }))
+                    }
+                    className={inputClassName}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <Label
+                    htmlFor="report-followers"
+                    className="text-xs text-[#94a8ac]"
+                  >
+                    Seguidores ganhos
+                  </Label>
+                  <Input
+                    id="report-followers"
+                    type="number"
+                    placeholder="Seguidores ganhos"
+                    value={form.followersGained}
+                    onChange={(e) =>
+                      setForm((current) => ({
+                        ...current,
+                        followersGained: e.target.value,
+                      }))
+                    }
+                    className={inputClassName}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-4">
+                  <Label
+                    htmlFor="report-notes"
+                    className="text-xs text-[#94a8ac]"
+                  >
+                    Observações
+                  </Label>
+                  <textarea
+                    id="report-notes"
+                    placeholder="Observações"
+                    value={form.notes}
+                    onChange={(e) =>
+                      setForm((current) => ({
+                        ...current,
+                        notes: e.target.value,
+                      }))
+                    }
+                    className={textareaClassName}
+                  />
+                </div>
+
+                <div className="flex justify-end sm:col-span-2 lg:col-span-4">
+                  <Button
+                    type="submit"
+                    disabled={creating}
+                    className="h-10 bg-[#f2b705] px-5 text-sm font-bold text-[#071416] hover:bg-[#eab308]"
+                  >
+                    <Plus className="size-4" />
+                    <span>{creating ? "Criando..." : "Criar relatório"}</span>
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
         )}
-      </section>
+
+        <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <Card className="border border-[#1a363b] bg-[#0d2023] ring-0">
+            <CardHeader className="border-b border-[#1a363b] pb-4">
+              <CardTitle className="flex items-center gap-2 text-base font-bold text-[#f8fafc]">
+                <BarChart3 className="size-4 text-[#f2b705]" />
+                <span>Melhores relatórios por alcance</span>
+              </CardTitle>
+              <CardDescription className="text-xs text-[#94a8ac]">
+                Comparativo proporcional dos 5 maiores alcances
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="pt-4">
+              {bestReportsByReach.length === 0 ? (
+                <p className="m-0 py-2 text-sm text-[#94a8ac]">
+                  Sem dados suficientes.
+                </p>
+              ) : (
+                <SimpleComparisonChart
+                  data={bestReportsByReach.map((report) => ({
+                    id: report.id,
+                    label: `${report.client.name} • ${report.periodLabel}`,
+                    value: report.reach,
+                    secondary: `${report.title} • Eng: ${formatNumber(report.engagement)}`,
+                  }))}
+                />
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="border border-[#1a363b] bg-[#0d2023] ring-0">
+            <CardHeader className="border-b border-[#1a363b] pb-4">
+              <CardTitle className="flex items-center gap-2 text-base font-bold text-[#f8fafc]">
+                <TrendingUp className="size-4 text-[#f2b705]" />
+                <span>Médias por relatório</span>
+              </CardTitle>
+              <CardDescription className="text-xs text-[#94a8ac]">
+                Desempenho médio consolidado entre os relatórios listados
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="pt-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <StatItem
+                  label="Impressões"
+                  value={averages.impressions}
+                  icon={Eye}
+                />
+                <StatItem label="Alcance" value={averages.reach} icon={Users} />
+                <StatItem
+                  label="Engajamento"
+                  value={averages.engagement}
+                  icon={TrendingUp}
+                />
+                <StatItem
+                  label="Cliques"
+                  value={averages.clicks}
+                  icon={MousePointerClick}
+                />
+                <StatItem
+                  label="Seguidores ganhos"
+                  value={averages.followersGained}
+                  icon={UserPlus}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </section>
+
+        <Card className="border border-[#1a363b] bg-[#0d2023] ring-0">
+          <CardHeader className="border-b border-[#1a363b] pb-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-lg font-bold text-[#f8fafc]">
+                  <FileBarChart2 className="size-4 text-[#f2b705]" />
+                  <span>Lista de relatórios</span>
+                </CardTitle>
+                <CardDescription className="mt-0.5 text-xs text-[#94a8ac]">
+                  Consulte, edite métricas ou exclua relatórios registrados.
+                </CardDescription>
+              </div>
+              <Badge
+                variant="outline"
+                className="border-[#1a363b] bg-[#0b1a1d] text-[#f2b705]"
+              >
+                {visibleReports.length} relatório(s)
+              </Badge>
+            </div>
+          </CardHeader>
+
+          <CardContent className="pt-4">
+            {loading ? (
+              <p className="m-0 py-4 text-sm text-[#94a8ac]">
+                Carregando relatórios...
+              </p>
+            ) : visibleReports.length === 0 ? (
+              <p className="m-0 py-4 text-sm text-[#94a8ac]">
+                Nenhum relatório cadastrado.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {visibleReports.map((report) => {
+                  const isEditing = editingId === report.id;
+                  const isSaving = savingId === report.id;
+                  const isDeleting = deletingId === report.id;
+
+                  return (
+                    <Card
+                      key={report.id}
+                      className="border border-[#1a363b] bg-[#0b1a1d] py-4 ring-0"
+                    >
+                      <CardContent className="flex flex-col gap-4">
+                        {isEditing ? (
+                          <div className="flex flex-col gap-4">
+                            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                              <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs text-[#94a8ac]">
+                                  Título
+                                </Label>
+                                <Input
+                                  type="text"
+                                  value={editingForm.title}
+                                  onChange={(e) =>
+                                    setEditingForm((current) => ({
+                                      ...current,
+                                      title: e.target.value,
+                                    }))
+                                  }
+                                  className={inputClassName}
+                                />
+                              </div>
+
+                              <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs text-[#94a8ac]">
+                                  Período
+                                </Label>
+                                <Input
+                                  type="text"
+                                  value={editingForm.periodLabel}
+                                  onChange={(e) =>
+                                    setEditingForm((current) => ({
+                                      ...current,
+                                      periodLabel: e.target.value,
+                                    }))
+                                  }
+                                  className={inputClassName}
+                                />
+                              </div>
+
+                              <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs text-[#94a8ac]">
+                                  Cliente
+                                </Label>
+                                <select
+                                  value={editingForm.clientId}
+                                  onChange={(e) =>
+                                    setEditingForm((current) => ({
+                                      ...current,
+                                      clientId: e.target.value,
+                                    }))
+                                  }
+                                  className={selectClassName}
+                                >
+                                  <option value="">Selecione o cliente</option>
+                                  {clients.map((client) => (
+                                    <option key={client.id} value={client.id}>
+                                      {client.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs text-[#94a8ac]">
+                                  Impressões
+                                </Label>
+                                <Input
+                                  type="number"
+                                  value={editingForm.impressions}
+                                  onChange={(e) =>
+                                    setEditingForm((current) => ({
+                                      ...current,
+                                      impressions: e.target.value,
+                                    }))
+                                  }
+                                  className={inputClassName}
+                                />
+                              </div>
+
+                              <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs text-[#94a8ac]">
+                                  Alcance
+                                </Label>
+                                <Input
+                                  type="number"
+                                  value={editingForm.reach}
+                                  onChange={(e) =>
+                                    setEditingForm((current) => ({
+                                      ...current,
+                                      reach: e.target.value,
+                                    }))
+                                  }
+                                  className={inputClassName}
+                                />
+                              </div>
+
+                              <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs text-[#94a8ac]">
+                                  Engajamento
+                                </Label>
+                                <Input
+                                  type="number"
+                                  value={editingForm.engagement}
+                                  onChange={(e) =>
+                                    setEditingForm((current) => ({
+                                      ...current,
+                                      engagement: e.target.value,
+                                    }))
+                                  }
+                                  className={inputClassName}
+                                />
+                              </div>
+
+                              <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs text-[#94a8ac]">
+                                  Cliques
+                                </Label>
+                                <Input
+                                  type="number"
+                                  value={editingForm.clicks}
+                                  onChange={(e) =>
+                                    setEditingForm((current) => ({
+                                      ...current,
+                                      clicks: e.target.value,
+                                    }))
+                                  }
+                                  className={inputClassName}
+                                />
+                              </div>
+
+                              <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs text-[#94a8ac]">
+                                  Seguidores ganhos
+                                </Label>
+                                <Input
+                                  type="number"
+                                  value={editingForm.followersGained}
+                                  onChange={(e) =>
+                                    setEditingForm((current) => ({
+                                      ...current,
+                                      followersGained: e.target.value,
+                                    }))
+                                  }
+                                  className={inputClassName}
+                                />
+                              </div>
+
+                              <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-4">
+                                <Label className="text-xs text-[#94a8ac]">
+                                  Observações
+                                </Label>
+                                <textarea
+                                  value={editingForm.notes}
+                                  onChange={(e) =>
+                                    setEditingForm((current) => ({
+                                      ...current,
+                                      notes: e.target.value,
+                                    }))
+                                  }
+                                  className={textareaClassName}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap gap-2.5">
+                              <Button
+                                type="button"
+                                onClick={() => handleSave(report.id)}
+                                disabled={isSaving}
+                                className="h-9 bg-[#f2b705] px-4 text-sm font-bold text-[#071416] hover:bg-[#eab308]"
+                              >
+                                <Check className="size-4" />
+                                <span>{isSaving ? "Salvando..." : "Salvar"}</span>
+                              </Button>
+
+                              <Button
+                                type="button"
+                                variant="outline"
+                                onClick={cancelEdit}
+                                disabled={isSaving}
+                                className="h-9 border-[#1a363b] bg-[#0d2023] px-4 text-sm text-[#f8fafc] hover:bg-[#143035]"
+                              >
+                                <X className="size-4" />
+                                <span>Cancelar</span>
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <h3 className="m-0 text-lg font-bold text-[#f8fafc]">
+                                  {report.title}
+                                </h3>
+                                <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#94a8ac]">
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <Building2 className="size-3.5 text-[#f2b705]" />
+                                    <span className="text-[#f8fafc]">
+                                      {report.client.name}
+                                    </span>
+                                  </span>
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <Calendar className="size-3.5" />
+                                    <span>Período: {report.periodLabel}</span>
+                                  </span>
+                                  <span>
+                                    Criado em:{" "}
+                                    {new Date(
+                                      report.createdAt
+                                    ).toLocaleDateString("pt-BR")}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <Badge
+                                variant="outline"
+                                className="h-6 border-[#f2b705]/35 bg-[#f2b705]/10 px-2.5 text-xs font-semibold text-[#f2b705]"
+                              >
+                                Relatório
+                              </Badge>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                              <StatItem
+                                label="Impressões"
+                                value={report.impressions}
+                                icon={Eye}
+                              />
+                              <StatItem
+                                label="Alcance"
+                                value={report.reach}
+                                icon={Users}
+                              />
+                              <StatItem
+                                label="Engajamento"
+                                value={report.engagement}
+                                icon={TrendingUp}
+                              />
+                              <StatItem
+                                label="Cliques"
+                                value={report.clicks}
+                                icon={MousePointerClick}
+                              />
+                              <StatItem
+                                label="Seguidores ganhos"
+                                value={report.followersGained}
+                                icon={UserPlus}
+                              />
+                            </div>
+
+                            <div className="rounded-lg border border-[#1a363b] bg-[#071416] p-3 text-sm leading-relaxed whitespace-pre-wrap text-[#f8fafc]/90">
+                              {report.notes?.trim() || "Sem observações."}
+                            </div>
+
+                            {user.role !== "client" && (
+                              <div className="flex flex-wrap gap-2.5 border-t border-[#1a363b] pt-3">
+                                <Button
+                                  type="button"
+                                  onClick={() => startEdit(report)}
+                                  className="h-9 bg-[#f2b705] px-3.5 text-xs font-bold text-[#071416] hover:bg-[#eab308]"
+                                >
+                                  <Pencil className="size-3.5" />
+                                  <span>Editar</span>
+                                </Button>
+
+                                <Button
+                                  type="button"
+                                  variant="destructive"
+                                  onClick={() => handleDelete(report.id)}
+                                  disabled={isDeleting}
+                                  className="h-9 border border-red-500/30 bg-red-500/15 px-3.5 text-xs font-semibold text-red-300 hover:bg-red-500/25"
+                                >
+                                  <Trash2 className="size-3.5" />
+                                  <span>
+                                    {isDeleting ? "Excluindo..." : "Excluir"}
+                                  </span>
+                                </Button>
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </AppShell>
   );
 }
@@ -651,25 +1015,58 @@ function BigStatCard({
   title,
   value,
   subtitle,
+  icon: Icon,
+  accentClass,
+  iconClass,
 }: {
   title: string;
   value: string | number;
   subtitle: string;
+  icon: LucideIcon;
+  accentClass: string;
+  iconClass: string;
 }) {
   return (
-    <div style={bigStatCardStyle}>
-      <div style={bigStatTitleStyle}>{title}</div>
-      <div style={bigStatValueStyle}>{value}</div>
-      <div style={bigStatSubtitleStyle}>{subtitle}</div>
-    </div>
+    <Card
+      className={cn(
+        "border border-[#1a363b] border-l-4 bg-[#0d2023] py-4 ring-0",
+        accentClass
+      )}
+    >
+      <CardContent className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium tracking-wide text-[#94a8ac] uppercase">
+            {title}
+          </span>
+          <Icon className={cn("size-4 shrink-0", iconClass)} />
+        </div>
+        <strong className="text-3xl leading-none font-bold tracking-tight text-[#f8fafc]">
+          {value}
+        </strong>
+        <span className="text-xs text-[#94a8ac]">{subtitle}</span>
+      </CardContent>
+    </Card>
   );
 }
 
-function StatItem({ label, value }: { label: string; value: number }) {
+function StatItem({
+  label,
+  value,
+  icon: Icon,
+}: {
+  label: string;
+  value: number;
+  icon: LucideIcon;
+}) {
   return (
-    <div style={statCardStyle}>
-      <div style={statLabelStyle}>{label}</div>
-      <div style={statValueStyle}>{formatNumber(value)}</div>
+    <div className="rounded-lg border border-[#1a363b] bg-[#071416] p-3">
+      <div className="mb-1.5 flex items-center justify-between gap-1.5 text-[11px] font-medium text-[#94a8ac]">
+        <span className="truncate">{label}</span>
+        <Icon className="size-3.5 shrink-0 text-[#f2b705]" />
+      </div>
+      <div className="text-lg font-bold tracking-tight text-[#f8fafc]">
+        {formatNumber(value)}
+      </div>
     </div>
   );
 }
@@ -677,30 +1074,34 @@ function StatItem({ label, value }: { label: string; value: number }) {
 function SimpleComparisonChart({
   data,
 }: {
-  data: Array<{ label: string; value: number; secondary?: string }>;
+  data: Array<{ id: string; label: string; value: number; secondary?: string }>;
 }) {
   const max = Math.max(...data.map((item) => item.value), 1);
 
   return (
-    <div style={chartListStyle}>
+    <div className="flex flex-col gap-3.5">
       {data.map((item) => (
-        <div key={item.label} style={comparisonItemStyle}>
-          <div style={comparisonHeaderStyle}>
-            <strong>{item.label}</strong>
-            <span style={chartValueStyle}>{formatNumber(item.value)}</span>
+        <div key={item.id} className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <strong className="truncate font-semibold text-[#f8fafc]">
+              {item.label}
+            </strong>
+            <span className="shrink-0 font-bold text-[#f2b705]">
+              {formatNumber(item.value)}
+            </span>
           </div>
 
-          <div style={chartTrackStyle}>
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#122a2e]">
             <div
+              className="h-full rounded-full bg-[#f2b705]"
               style={{
-                ...chartBarStyle,
-                width: `${(item.value / max) * 100}%`,
+                width: `${Math.max((item.value / max) * 100, 2)}%`,
               }}
             />
           </div>
 
           {item.secondary ? (
-            <div style={comparisonSecondaryStyle}>{item.secondary}</div>
+            <div className="text-xs text-[#94a8ac]">{item.secondary}</div>
           ) : null}
         </div>
       ))}
@@ -711,252 +1112,3 @@ function SimpleComparisonChart({
 function formatNumber(value: number) {
   return value.toLocaleString("pt-BR");
 }
-
-const sectionStyle: React.CSSProperties = {
-  background: "#111",
-  border: "1px solid #2a2a2a",
-  borderRadius: 12,
-  padding: 20,
-  marginBottom: 24,
-};
-
-const sectionTitleStyle: React.CSSProperties = {
-  marginTop: 0,
-  marginBottom: 16,
-  fontSize: 22,
-};
-
-const topCardsGridStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-  gap: 12,
-};
-
-const bigStatCardStyle: React.CSSProperties = {
-  background: "#111",
-  border: "1px solid #2a2a2a",
-  borderRadius: 14,
-  padding: 18,
-};
-
-const bigStatTitleStyle: React.CSSProperties = {
-  color: "#aaaaaa",
-  fontSize: 14,
-  marginBottom: 8,
-};
-
-const bigStatValueStyle: React.CSSProperties = {
-  fontSize: 30,
-  fontWeight: "bold",
-  marginBottom: 6,
-};
-
-const bigStatSubtitleStyle: React.CSSProperties = {
-  color: "#8f8f8f",
-  fontSize: 12,
-};
-
-const twoColumnsStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-  gap: 16,
-  marginBottom: 24,
-};
-
-const panelStyle: React.CSSProperties = {
-  background: "#111",
-  border: "1px solid #2a2a2a",
-  borderRadius: 12,
-  padding: 18,
-};
-
-const formStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-  gap: 12,
-};
-
-const formButtonRowStyle: React.CSSProperties = {
-  gridColumn: "1 / -1",
-  display: "flex",
-  justifyContent: "flex-end",
-};
-
-const inputStyle: React.CSSProperties = {
-  padding: 12,
-  borderRadius: 8,
-  border: "1px solid #333",
-  background: "#1a1a1a",
-  color: "#fff",
-};
-
-const textareaStyle: React.CSSProperties = {
-  ...inputStyle,
-  gridColumn: "1 / -1",
-  minHeight: 90,
-  resize: "vertical",
-};
-
-const buttonStyle: React.CSSProperties = {
-  padding: "12px 14px",
-  borderRadius: 8,
-  border: "none",
-  background: "#fff",
-  color: "#111",
-  fontWeight: "bold",
-  cursor: "pointer",
-};
-
-const secondaryButtonStyle: React.CSSProperties = {
-  padding: "12px 14px",
-  borderRadius: 8,
-  border: "1px solid #333",
-  background: "transparent",
-  color: "#fff",
-  fontWeight: "bold",
-  cursor: "pointer",
-};
-
-const dangerButtonStyle: React.CSSProperties = {
-  padding: "12px 14px",
-  borderRadius: 8,
-  border: "none",
-  background: "#c0392b",
-  color: "#fff",
-  fontWeight: "bold",
-  cursor: "pointer",
-};
-
-const emptyBoxStyle: React.CSSProperties = {
-  padding: 20,
-  borderRadius: 12,
-  background: "#111",
-  border: "1px solid #2a2a2a",
-  color: "#aaa",
-};
-
-const listStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 12,
-};
-
-const cardStyle: React.CSSProperties = {
-  background: "#1a1a1a",
-  border: "1px solid #2a2a2a",
-  borderRadius: 10,
-  padding: 16,
-};
-
-const cardHeaderStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "flex-start",
-  gap: 12,
-  marginBottom: 12,
-};
-
-const cardTitleStyle: React.CSSProperties = {
-  fontSize: 18,
-  fontWeight: "bold",
-  marginBottom: 4,
-};
-
-const badgeStyle: React.CSSProperties = {
-  padding: "6px 10px",
-  borderRadius: 999,
-  background: "#2a2a2a",
-  fontSize: 12,
-  whiteSpace: "nowrap",
-};
-
-const metaStyle: React.CSSProperties = {
-  color: "#bdbdbd",
-  fontSize: 13,
-  marginBottom: 6,
-};
-
-const statsGridStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
-  gap: 10,
-  marginBottom: 14,
-};
-
-const statCardStyle: React.CSSProperties = {
-  background: "#111",
-  border: "1px solid #2a2a2a",
-  borderRadius: 10,
-  padding: 12,
-};
-
-const statLabelStyle: React.CSSProperties = {
-  fontSize: 12,
-  color: "#aaa",
-  marginBottom: 6,
-};
-
-const statValueStyle: React.CSSProperties = {
-  fontSize: 20,
-  fontWeight: "bold",
-};
-
-const notesStyle: React.CSSProperties = {
-  marginBottom: 12,
-  color: "#e0e0e0",
-  lineHeight: 1.5,
-};
-
-const actionsStyle: React.CSSProperties = {
-  display: "flex",
-  gap: 10,
-  marginTop: 14,
-  flexWrap: "wrap",
-};
-
-const mutedTextStyle: React.CSSProperties = {
-  color: "#aaaaaa",
-};
-
-const chartListStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 12,
-};
-
-const comparisonItemStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 8,
-};
-
-const comparisonHeaderStyle: React.CSSProperties = {
-  display: "flex",
-  justifyContent: "space-between",
-  gap: 12,
-  alignItems: "center",
-};
-
-const chartTrackStyle: React.CSSProperties = {
-  width: "100%",
-  height: 12,
-  background: "#1f1f1f",
-  borderRadius: 999,
-  overflow: "hidden",
-  border: "1px solid #2a2a2a",
-};
-
-const chartBarStyle: React.CSSProperties = {
-  height: "100%",
-  borderRadius: 999,
-  background: "#ffffff",
-};
-
-const chartValueStyle: React.CSSProperties = {
-  textAlign: "right",
-  color: "#ffffff",
-  fontWeight: "bold",
-  fontSize: 13,
-};
-
-const comparisonSecondaryStyle: React.CSSProperties = {
-  color: "#9d9d9d",
-  fontSize: 12,
-};
